@@ -2,14 +2,12 @@ import { useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { ApiError } from '@/api/client';
 import { login } from '@/api/auth';
-import { AuthHeading } from '@/components/AuthHeading';
 import { AuthLayout } from '@/components/AuthLayout';
 import { FieldError } from '@/components/FieldError';
 import { Notice } from '@/components/Notice';
 import { PasswordField } from '@/components/PasswordField';
-import { Badge } from '@/components/ui/badge';
+import { TerminalWindow } from '@/components/office/TerminalWindow';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
@@ -42,47 +40,77 @@ export function LoginPage() {
   }
 
   return (
-    <AuthLayout>
-      <Card>
-        <Badge>Staff terminal</Badge>
-        <AuthHeading title="Clock in, officer!" subtitle="Log in to start your shift." />
-        {notice && <Notice>{notice}</Notice>}
-        <form onSubmit={onSubmit} className="flex flex-col gap-[22px]">
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="login-email">Email</Label>
-            <Input
-              id="login-email"
-              type="email"
-              autoComplete="username"
-              required
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-            />
+    <AuthLayout
+      locationTime="08:59 AM"
+      stickyNoteText="Reminder: IT will NEVER ask for your login code!!"
+      stickyNoteAuthor="— Sam, IT desk"
+    >
+      <TerminalWindow title="STAFF TERMINAL · RVM-SEC-01">
+        <div className="flex flex-col gap-6">
+          {/* Header */}
+          <div className="flex flex-col gap-1.5">
+            <h1 className="font-display text-[34px] sm:text-[44px] leading-tight text-ink">
+              CLOCK IN, OFFICER!
+            </h1>
+            <p className="font-body text-[16px] sm:text-[17px] text-muted">
+              Your inbox is already filling up. Sign in to start your shift.
+            </p>
           </div>
-          <div className="flex flex-col gap-2">
-            <PasswordField
-              id="login-password"
-              label="Password"
-              autoComplete="current-password"
-              value={password}
-              onChange={setPassword}
-              invalid={error !== null}
-              describedBy={error ? ERROR_ID : undefined}
-            />
-            {error && <FieldError id={ERROR_ID}>{error}</FieldError>}
+
+          {notice && <Notice>{notice}</Notice>}
+
+          {/* Form */}
+          <form onSubmit={onSubmit} className="flex flex-col gap-5">
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="login-email" className="font-body text-[13px] font-extrabold uppercase text-ink">
+                STAFF EMAIL
+              </Label>
+              <Input
+                id="login-email"
+                type="email"
+                autoComplete="username"
+                required
+                className="font-mono text-[15px] sm:text-[16px]"
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+              />
+            </div>
+
+            <div className="flex flex-col gap-2">
+              <PasswordField
+                id="login-password"
+                label="PASSWORD"
+                labelClassName="font-body text-[13px] font-extrabold uppercase text-ink"
+                autoComplete="current-password"
+                value={password}
+                onChange={setPassword}
+                invalid={error !== null}
+                describedBy={error ? ERROR_ID : undefined}
+              />
+              {error && <FieldError id={ERROR_ID}>{error}</FieldError>}
+            </div>
+
+            <Button type="submit" variant="mint" disabled={busy} className="mt-1">
+              {busy ? 'CHECKING…' : 'START SHIFT'}
+            </Button>
+          </form>
+
+          {/* Step Note */}
+          <div className="flex items-center rounded-[10px] border-2 border-dashed border-royal bg-[#e8ecff] px-[14px] py-[10px]">
+            <p className="font-body text-[14px] font-bold text-royal">
+              Step 1 of 2 — next, we&apos;ll email you a 6-digit keycode.
+            </p>
           </div>
-          <Button type="submit" disabled={busy}>
-            {busy ? 'Checking…' : 'Start shift'}
-          </Button>
-        </form>
-        <p className="text-center text-sm text-muted">Next, we&apos;ll email you a 6-digit keycode.</p>
-        <p className="text-center font-bold">
-          New here?{' '}
-          <Link to="/register" className="font-extrabold text-royal underline">
-            Sign Up
-          </Link>
-        </p>
-      </Card>
+
+          {/* New recruit link */}
+          <p className="text-center font-body text-[16px] text-muted">
+            New recruit?{' '}
+            <Link to="/register" className="font-extrabold text-royal underline">
+              Get your staff badge
+            </Link>
+          </p>
+        </div>
+      </TerminalWindow>
     </AuthLayout>
   );
 }

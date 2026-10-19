@@ -4,6 +4,8 @@
 @import '@fontsource/nunito/latin-700.css';
 @import '@fontsource/nunito/latin-800.css';
 @import '@fontsource/space-mono/latin-400.css';
+@import '@fontsource/space-mono/latin-700.css';
+@import '@fontsource/caveat/latin-700.css';
 
 /*
  * Cartoon-office look from the Figma file "The Gatekeeper — Prototype",
@@ -15,9 +17,14 @@
 
   --ink: #1b1b2f;
   --wall: #9ed8f0;
+  --wall-stripe: #b3e2f5;
   --paper: #fffbf0;
   --sun: #ffd23f;
   --royal: #3d5afe;
+  --mint: #2ecc71;
+  --desk: #d9935b;
+  --desk-dark: #b8743f;
+  --sticky: #ffe66d;
   --muted: #5b5b73;
   --alarm: #ff4d4d;
   --alarm-ink: #c8102e;
@@ -35,9 +42,14 @@
 @theme inline {
   --color-ink: var(--ink);
   --color-wall: var(--wall);
+  --color-wall-stripe: var(--wall-stripe);
   --color-paper: var(--paper);
   --color-sun: var(--sun);
   --color-royal: var(--royal);
+  --color-mint: var(--mint);
+  --color-desk: var(--desk);
+  --color-desk-dark: var(--desk-dark);
+  --color-sticky: var(--sticky);
   --color-muted: var(--muted);
   --color-alarm: var(--alarm);
   --color-alarm-ink: var(--alarm-ink);
@@ -53,6 +65,7 @@
   --font-display: 'Lilita One', system-ui, sans-serif;
   --font-body: 'Nunito', system-ui, sans-serif;
   --font-mono: 'Space Mono', ui-monospace, monospace;
+  --font-handwriting: 'Caveat', cursive, sans-serif;
 
   --radius-base: 16px;
   --shadow-shadow: var(--shadow);
