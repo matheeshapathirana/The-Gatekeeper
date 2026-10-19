@@ -3,6 +3,13 @@ import { z } from 'zod';
 // Trimmed and lower-cased here, so every write and lookup sees the same value.
 export const emailField = z.string().trim().toLowerCase().max(254).pipe(z.email());
 
+export const loginSchema = z.object({
+  email: emailField,
+  password: z.string().min(1).max(1024),
+});
+
+export const resendSchema = z.object({ challengeId: z.uuid() });
+
 export const registerSchema = z.object({
   email: emailField,
   displayName: z
