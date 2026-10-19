@@ -1,8 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Navigate, Route, Routes } from 'react-router';
 import { logoutAll } from './api/auth';
-import { RequireAuth } from './auth/RequireAuth';
 import { useAuth } from './auth/AuthContext';
+import { CodePage } from './auth/CodePage';
+import { GuestOnly } from './auth/GuestOnly';
+import { LoginPage } from './auth/LoginPage';
+import { RegisterPage } from './auth/RegisterPage';
+import { RequireAuth } from './auth/RequireAuth';
 import { AuthLayout } from './components/AuthLayout';
 import { Badge } from './components/ui/badge';
 import { Button } from './components/ui/button';
@@ -59,23 +63,33 @@ function Home() {
   );
 }
 
-// Stand-ins until the real pages arrive with the next task.
-function Placeholder({ title }: { title: string }) {
-  return (
-    <AuthLayout>
-      <Card>
-        <h1 className="font-display text-[44px] leading-none">{title}</h1>
-      </Card>
-    </AuthLayout>
-  );
-}
-
 function App() {
   return (
     <Routes>
-      <Route path="/register" element={<Placeholder title="Register" />} />
-      <Route path="/login" element={<Placeholder title="Login" />} />
-      <Route path="/login/code" element={<Placeholder title="Code" />} />
+      <Route
+        path="/register"
+        element={
+          <GuestOnly>
+            <RegisterPage />
+          </GuestOnly>
+        }
+      />
+      <Route
+        path="/login"
+        element={
+          <GuestOnly>
+            <LoginPage />
+          </GuestOnly>
+        }
+      />
+      <Route
+        path="/login/code"
+        element={
+          <GuestOnly>
+            <CodePage />
+          </GuestOnly>
+        }
+      />
       <Route
         path="/"
         element={
