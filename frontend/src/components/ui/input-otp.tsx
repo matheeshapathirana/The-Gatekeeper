@@ -34,13 +34,20 @@ function InputOTPSlot({
   ...props
 }: ComponentProps<'div'> & { index: number }) {
   const { char, hasFakeCaret, isActive } = useContext(OTPInputContext).slots[index] ?? {};
+  const isFilled = Boolean(char);
 
   return (
     <div
       data-slot="input-otp-slot"
       data-active={isActive}
       className={cn(
-        'relative flex h-[72px] max-w-[60px] flex-1 items-center justify-center rounded-[14px] border-3 border-border bg-secondary-background font-display text-[38px] text-foreground aria-invalid:border-alarm data-[active=true]:border-4 data-[active=true]:border-royal',
+        'relative flex h-[64px] sm:h-[76px] w-[46px] sm:w-[62px] max-w-[62px] flex-1 items-center justify-center rounded-[14px] border-3 border-ink font-display text-[30px] sm:text-[40px] text-ink transition-all',
+        isFilled
+          ? 'bg-sun shadow-[4px_4px_0px_0px_#1b1b2f]'
+          : isActive
+            ? 'bg-white border-4 border-royal shadow-[4px_4px_0px_0px_#1b1b2f]'
+            : 'bg-white border-ink shadow-none',
+        'aria-invalid:border-alarm',
         className,
       )}
       {...props}
@@ -48,7 +55,7 @@ function InputOTPSlot({
       {char}
       {hasFakeCaret && (
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-          <div className="h-[34px] w-[3px] animate-caret-blink bg-royal" />
+          <div className="h-[32px] sm:h-[38px] w-[4px] animate-caret-blink bg-royal" />
         </div>
       )}
     </div>

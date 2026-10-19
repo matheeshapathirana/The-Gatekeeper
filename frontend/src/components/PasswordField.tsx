@@ -13,6 +13,7 @@ interface PasswordFieldProps {
   // Id of the error message under the field, so screen readers read it with the input.
   describedBy?: string;
   className?: string;
+  labelClassName?: string;
 }
 
 // Label above a password input with a Show / Hide toggle inside the field.
@@ -25,12 +26,13 @@ export function PasswordField({
   invalid,
   describedBy,
   className,
+  labelClassName,
 }: PasswordFieldProps) {
   const [visible, setVisible] = useState(false);
 
   return (
     <div className="flex flex-col gap-2">
-      <Label htmlFor={id}>{label}</Label>
+      <Label htmlFor={id} className={labelClassName}>{label}</Label>
       <div className="relative">
         <Input
           id={id}
