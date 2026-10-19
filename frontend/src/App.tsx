@@ -1,56 +1,91 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { Navigate, Route, Routes } from 'react-router';
+import { logoutAll } from './api/auth';
+import { RequireAuth } from './auth/RequireAuth';
+import { useAuth } from './auth/AuthContext';
 import { AuthLayout } from './components/AuthLayout';
-import { FieldError } from './components/FieldError';
-import { PasswordField } from './components/PasswordField';
 import { Badge } from './components/ui/badge';
 import { Button } from './components/ui/button';
 import { Card } from './components/ui/card';
-import { Input } from './components/ui/input';
-import { InputOTP, InputOTPGroup, InputOTPSlot } from './components/ui/input-otp';
-import { Label } from './components/ui/label';
 
-// TEMPORARY visual preview of the UI foundation, replaced when routing arrives.
-function App() {
-  const [password, setPassword] = useState('••••••••••');
-  const [code, setCode] = useState('4819');
+type ApiStatus = 'checking' | 'online' | 'offline';
+
+function Home() {
+  const { user, setUser, logout } = useAuth();
+  const [apiStatus, setApiStatus] = useState<ApiStatus>('checking');
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    fetch('/api/health', { signal: controller.signal })
+      .then((res) => setApiStatus(res.ok ? 'online' : 'offline'))
+      .catch(() => {
+        if (!controller.signal.aborted) setApiStatus('offline');
+      });
+
+    return () => controller.abort();
+  }, []);
+
+  // Ends every session of this account (the server raises the token version), then this one.
+  async function logoutEverywhere() {
+    try {
+      await logoutAll();
+    } finally {
+      setUser(null);
+    }
+  }
 
   return (
     <AuthLayout>
-      <div className="flex flex-col gap-10">
-        <Card>
-          <Badge>Staff terminal</Badge>
-          <div className="flex flex-col gap-1.5">
-            <h1 className="font-display text-[44px] leading-none">CLOCK IN, OFFICER!</h1>
-            <p className="text-lg text-muted">Log in to start your shift.</p>
-          </div>
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="email">Email</Label>
-            <Input id="email" defaultValue="Matheesha.Pathirana@ravenmoor.com" />
-          </div>
-          <PasswordField
-            id="password"
-            label="Password"
-            value={password}
-            onChange={setPassword}
-            autoComplete="current-password"
-          />
-          <FieldError>Password is not secure, Please choose another password</FieldError>
-          <Button>START SHIFT</Button>
-          <p className="text-center text-sm text-muted">Next, we&apos;ll email you a 6-digit keycode.</p>
-        </Card>
-        <Card>
-          <Badge>Security check</Badge>
-          <InputOTP maxLength={6} value={code} onChange={setCode}>
-            <InputOTPGroup>
-              {[0, 1, 2, 3, 4, 5].map((index) => (
-                <InputOTPSlot key={index} index={index} />
-              ))}
-            </InputOTPGroup>
-          </InputOTP>
-          <Button variant="neutral" size="sm">Log out</Button>
-        </Card>
-      </div>
+      <Card>
+        <Badge>Signed in</Badge>
+        <div className="flex flex-col gap-1.5">
+          <h1 className="font-display text-[44px] leading-none uppercase">Welcome, {user?.displayName}!</h1>
+          <p className="text-lg text-muted">Ravenmoor cyber-safety desk. The game is under construction.</p>
+        </div>
+        <p className="text-sm text-muted">
+          API status: <strong className="text-ink">{apiStatus}</strong>
+        </p>
+        <div className="flex flex-wrap gap-4">
+          <Button size="sm" onClick={() => void logout()}>
+            Log out
+          </Button>
+          <Button size="sm" variant="neutral" onClick={() => void logoutEverywhere()}>
+            Log out everywhere
+          </Button>
+        </div>
+      </Card>
     </AuthLayout>
+  );
+}
+
+// Stand-ins until the real pages arrive with the next task.
+function Placeholder({ title }: { title: string }) {
+  return (
+    <AuthLayout>
+      <Card>
+        <h1 className="font-display text-[44px] leading-none">{title}</h1>
+      </Card>
+    </AuthLayout>
+  );
+}
+
+function App() {
+  return (
+    <Routes>
+      <Route path="/register" element={<Placeholder title="Register" />} />
+      <Route path="/login" element={<Placeholder title="Login" />} />
+      <Route path="/login/code" element={<Placeholder title="Code" />} />
+      <Route
+        path="/"
+        element={
+          <RequireAuth>
+            <Home />
+          </RequireAuth>
+        }
+      />
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
   );
 }
 
