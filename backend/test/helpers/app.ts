@@ -2,6 +2,7 @@ import type { Express } from 'express';
 import { createApp } from '../../src/app.js';
 import { loadConfig, type Config } from '../../src/config.js';
 import { createDbClient, type DbClient } from '../../src/db/client.js';
+import { FakeBreachChecker } from './fakes.js';
 
 export interface TestClock {
   current: Date;
@@ -13,6 +14,7 @@ export interface TestContext {
   db: DbClient;
   config: Config;
   clock: TestClock;
+  hibp: FakeBreachChecker;
   close(): Promise<void>;
 }
 
@@ -59,13 +61,16 @@ export async function createTestContext(): Promise<TestContext> {
     },
   };
 
-  const app = createApp({ db, config, now: () => clock.current });
+  const hibp = new FakeBreachChecker();
+
+  const app = createApp({ db, config, hibp, now: () => clock.current });
 
   return {
     app,
     db,
     config,
     clock,
+    hibp,
     async close() {
       sharedDb = undefined;
       await db.$disconnect();
