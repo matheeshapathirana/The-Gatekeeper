@@ -16,6 +16,7 @@ import {
 } from './otp.js';
 import { burnPasswordCheck, hashPassword, verifyPassword } from './passwords.js';
 import { toPublicUser } from './publicUser.js';
+import { authedUser, createRequireAuth } from './requireAuth.js';
 import { loginSchema, registerSchema, resendSchema, verifySchema } from './schemas.js';
 
 function prismaErrorCode(error: unknown): unknown {
@@ -36,7 +37,9 @@ const challengeGone = () =>
 const emailUnavailable = () =>
   new AppError(503, 'EMAIL_UNAVAILABLE', "We couldn't send your code. Try again in a minute.");
 
-export function createAuthRouter({ db, config, hibp, email, now = () => new Date() }: AppDeps): Router {
+export function createAuthRouter(deps: AppDeps): Router {
+  const { db, config, hibp, email, now = () => new Date() } = deps;
+  const requireAuth = createRequireAuth(deps);
   const router = Router();
 
   router.post('/register', async (req, res) => {
@@ -197,6 +200,24 @@ export function createAuthRouter({ db, config, hibp, email, now = () => new Date
       data: { codeHash: hashCode(challengeId, code), expiresAt, resends: { increment: 1 } },
     });
     res.json({ expiresAt: expiresAt.toISOString() });
+  });
+
+  router.get('/me', requireAuth, (req, res) => {
+    res.json({ user: toPublicUser(authedUser(req)) });
+  });
+
+  // Only clears this browser's cookie; a copy of the token stays valid until it expires.
+  router.post('/logout', requireAuth, (_req, res) => {
+    res.clearCookie(SESSION_COOKIE, sessionCookieOptions(config)).status(204).end();
+  });
+
+  // Raising the token version makes every token issued so far fail requireAuth.
+  router.post('/logout-all', requireAuth, async (req, res) => {
+    await db.user.update({
+      where: { id: authedUser(req).id },
+      data: { tokenVersion: { increment: 1 } },
+    });
+    res.clearCookie(SESSION_COOKIE, sessionCookieOptions(config)).status(204).end();
   });
 
   return router;
