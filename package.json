@@ -17,6 +17,7 @@
     "dev:backend": "npm run dev -w backend",
     "build": "npm run build --workspaces",
     "typecheck": "npm run typecheck --workspaces",
+    "test": "npm run test -w backend",
     "start": "npm run start -w backend",
     "db:migrate": "npm run db:migrate -w backend --",
     "db:studio": "npm run db:studio -w backend"
@@ -28,6 +29,7 @@
     "better-sqlite3@12.11.1": true,
     "prisma@7.10.1": true,
     "@prisma/engines@7.10.1": true,
-    "esbuild@0.28.2": true
+    "esbuild@0.28.2": true,
+    "bcrypt@6.0.0": true
   }
 }
