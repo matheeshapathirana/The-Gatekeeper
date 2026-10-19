@@ -6,10 +6,12 @@ Click-through flow: **Gatekeeper demo** (starts at 01 Login). Open the file and 
 
 ## Pages
 
-| Page | Contents |
-| --- | --- |
-| Screens | Detailed version, 10 screens (Login to Day report) |
-| Screens · Simple | Simplified version, 8 screens, wired as a click-through prototype |
+| Page | Contents | PNG export (1440×900) |
+| --- | --- | --- |
+| Screens | Detailed version, 10 screens (Login to Day report) | [`screens-detailed/`](screens-detailed) |
+| Screens · Simple | Simplified version, 8 screens, wired as a click-through prototype | [`screens-simple/`](screens-simple) |
+
+The PNGs are snapshots; the Figma file is the source of truth.
 
 ## Simplified screens
 
