@@ -1,10 +1,90 @@
+@import 'tailwindcss';
+@import '@fontsource/lilita-one/latin-400.css';
+@import '@fontsource/nunito/latin-400.css';
+@import '@fontsource/nunito/latin-700.css';
+@import '@fontsource/nunito/latin-800.css';
+@import '@fontsource/space-mono/latin-400.css';
+
+/*
+ * Cartoon-office look from the Figma file "The Gatekeeper — Prototype",
+ * page "Screens · Simple": 3px ink outlines, hard offset shadows (no blur), flat colours.
+ * The component variables at the bottom of :root are the ones Neobrutalism Components read.
+ */
 :root {
-  color-scheme: light dark;
-  font-family: system-ui, sans-serif;
-  line-height: 1.5;
+  color-scheme: light;
+
+  --ink: #1b1b2f;
+  --wall: #9ed8f0;
+  --paper: #fffbf0;
+  --sun: #ffd23f;
+  --royal: #3d5afe;
+  --muted: #5b5b73;
+  --alarm: #ff4d4d;
+  --alarm-ink: #c8102e;
+
+  --background: var(--paper);
+  --secondary-background: #ffffff;
+  --foreground: var(--ink);
+  --main: var(--sun);
+  --main-foreground: var(--ink);
+  --border: var(--ink);
+  --ring: var(--royal);
+  --shadow: 5px 5px 0 0 var(--border);
 }
 
-body {
-  margin: 0;
-  padding: 2rem;
+@theme inline {
+  --color-ink: var(--ink);
+  --color-wall: var(--wall);
+  --color-paper: var(--paper);
+  --color-sun: var(--sun);
+  --color-royal: var(--royal);
+  --color-muted: var(--muted);
+  --color-alarm: var(--alarm);
+  --color-alarm-ink: var(--alarm-ink);
+
+  --color-background: var(--background);
+  --color-secondary-background: var(--secondary-background);
+  --color-foreground: var(--foreground);
+  --color-main: var(--main);
+  --color-main-foreground: var(--main-foreground);
+  --color-border: var(--border);
+  --color-ring: var(--ring);
+
+  --font-display: 'Lilita One', system-ui, sans-serif;
+  --font-body: 'Nunito', system-ui, sans-serif;
+  --font-mono: 'Space Mono', ui-monospace, monospace;
+
+  --radius-base: 16px;
+  --shadow-shadow: var(--shadow);
+  --shadow-card: 8px 8px 0 0 var(--border);
+  --shadow-mark: 3px 3px 0 0 var(--border);
+
+  /* The press effect: a button moves by its shadow's offset and the shadow disappears. */
+  --spacing-boxShadowX: 5px;
+  --spacing-boxShadowY: 5px;
+
+  --animate-caret-blink: caret-blink 1.1s ease-out infinite;
+}
+
+@keyframes caret-blink {
+  0%,
+  70%,
+  100% {
+    opacity: 1;
+  }
+  20%,
+  50% {
+    opacity: 0;
+  }
+}
+
+@layer base {
+  body {
+    margin: 0;
+    background: var(--wall);
+    color: var(--ink);
+    font-family: var(--font-body);
+    line-height: 1.4;
+    -webkit-font-smoothing: antialiased;
+  }
 }
