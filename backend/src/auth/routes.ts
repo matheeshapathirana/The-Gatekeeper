@@ -38,25 +38,12 @@ const emailUnavailable = () =>
   new AppError(503, 'EMAIL_UNAVAILABLE', "We couldn't send your code. Try again in a minute.");
 
 export function createAuthRouter(deps: AppDeps): Router {
-  const { db, config, hibp, email, now = () => new Date() } = deps;
+  const { db, config, email, now = () => new Date() } = deps;
   const requireAuth = createRequireAuth(deps);
   const router = Router();
 
   router.post('/register', async (req, res) => {
     const { email: address, displayName, password } = parseBody(registerSchema, req.body);
-
-    const timesSeen = await hibp.timesSeen(password);
-    if (timesSeen === null) {
-      // Fail open: a Have I Been Pwned outage must not block signups.
-      console.warn('hibp.unavailable');
-    } else if (timesSeen > 0) {
-      throw new AppError(
-        422,
-        'PASSWORD_BREACHED',
-        'This password has appeared in known data breaches. Please choose another one.',
-        { timesSeen },
-      );
-    }
 
     const passwordHash = await hashPassword(password);
     try {
