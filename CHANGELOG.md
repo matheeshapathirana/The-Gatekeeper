@@ -6,6 +6,23 @@ All notable changes to The Gatekeeper are recorded here. The format follows [Kee
 
 ### Added
 
+- **Authentication system (API and frontend)** covering registration, login with emailed one-time code, JWT session cookie, protected routes, and Figma-matched UI (roadmap Phase 1, "Virtual identity: registration, login and session"):
+  - **Backend routes under `/api/auth`**:
+    - `POST /register`: creates users with email, display name, and password; checks passwords against Have I Been Pwned k-anonymity API (`422 PASSWORD_BREACHED` with breach count) and bcrypt-hashes with cost 12.
+    - `POST /login`: authenticates email and password (timing-safe dummy compare for nonexistent accounts) and generates a 6-digit cryptographic OTP expiring in 5 minutes; emails the code via Resend or logs to console.
+    - `POST /otp/resend`: resends codes with rate limit (at least 60s gap, max 3 resends per challenge).
+    - `POST /otp/verify`: timing-safe code verification; atomically consumes challenge (max 5 attempts); issues signed HS256 JWT in `HttpOnly; SameSite=Strict; Path=/` session cookie (`gk_session`).
+    - `GET /me`: returns current public user profile (`id`, `email`, `displayName`).
+    - `POST /logout`: clears session cookie.
+    - `POST /logout-all`: increments user `token_version` to invalidate all active sessions across devices, then clears cookie.
+    - `createRequireAuth` middleware guarding protected endpoints with cookie authentication and token version validation.
+  - **Vitest test harness**: 110 tests across 11 test suites verifying config validation, error mapping, breach checking, login, resend rate limits, OTP verification concurrency, session management, and logout.
+  - **Frontend authentication pages and UI**:
+    - Tailwind CSS v4 (`@tailwindcss/vite`) and Neobrutalism Components themed to match Figma "Screens · Simple" frames (`design/screens-simple/01–03`) with Lilita One, Nunito, and Space Mono fonts.
+    - `RegisterPage`: "Get your staff badge" form with inline field errors, Have I Been Pwned breach warnings, and show/hide password toggle.
+    - `LoginPage`: "Clock in, officer!" form with show/hide password toggle and redirect notices.
+    - `CodePage`: "Check your inbox!" verification with 6 OTP slot boxes, autofocus, digit-only validation, paste support, expiry countdown, and resend cooldown timer.
+    - `AuthContext`, `RequireAuth`, and `GuestOnly` navigation guards using `react-router`.
 - **Monorepo scaffold** with two npm workspaces (roadmap Phase 0, "Workspace scaffold"):
   - `frontend/` — `@gatekeeper/frontend`: React 19 + Vite 8. A placeholder page calls the backend's health route and shows whether the API is online. The Vite dev server (port 5173) proxies `/api/*` to the backend; the target can be changed with `API_PROXY_TARGET`.
   - `backend/` — `@gatekeeper/backend`: Express 5. `src/app.ts` builds the app (`createApp(deps)`), `src/index.ts` starts it on `PORT` (default 3000) and exits with a clear message if the port is taken. Runs with `tsx watch` in development and from compiled `dist/` in production.
@@ -25,6 +42,8 @@ All notable changes to The Gatekeeper are recorded here. The format follows [Kee
 
 ### Changed
 
+- Error response body format may now carry an optional `details` object (`{ "error": { "code", "message", "details"? } }`), e.g. `timesSeen` for `422 PASSWORD_BREACHED` and `attemptsLeft` for `401 INVALID_CODE`.
+- Per-IP rate limits (`express-rate-limit`), account lockout (`failed_logins`, `locked_until`, `423 ACCOUNT_LOCKED`), and audit logging/domain events were deliberately deferred from Phase 1 to Phase 2/3.
 - **Repository layout:** the planned `apps/client`, `apps/server` and `packages/shared` are now top-level `frontend/` and `backend/`. There is no shared types package: the REST API reference ([docs/03 §8](docs/03-architecture.md)) is the contract, the backend validates requests with its own zod schemas, and the frontend keeps its own API types in `frontend/src/api/`. The reasoning and the trade-off are in [docs/04 §2](docs/04-version-control.md).
 - `.env.example` moved from the repository root to `backend/.env.example`; the local `.env` now lives in `backend/`, since only the backend reads it.
 - **Database access: better-sqlite3 directly → Prisma ORM** (still SQLite, still one file). The database is now described by `schema.prisma` instead of a hand-written `schema.sql`, changes ship as generated migrations, and queries are type-checked. Consequences, all documented in [docs/03 §7](docs/03-architecture.md):

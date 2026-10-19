@@ -37,7 +37,7 @@ Requires **Node.js 24** or later (npm comes with it).
 
 ```bash
 npm install                                   # installs both workspaces and generates Prisma Client
-cp backend/.env.example backend/.env          # local settings (not committed)
+cp backend/.env.example backend/.env          # local settings: set a random 32+ char JWT_SECRET
 npm run db:migrate                            # creates backend/data/gatekeeper.db from the migrations
 npm run dev                                   # backend on :3000, frontend on :5173
 ```
@@ -48,6 +48,7 @@ Open <http://localhost:5173>. The page shows **API status: online** when the fro
 | --- | --- |
 | `npm run dev` | Starts the backend and the frontend together |
 | `npm run dev:backend` / `npm run dev:frontend` | Starts one side only |
+| `npm test` | Runs the backend Vitest test suite |
 | `npm run typecheck` | Type-checks both workspaces |
 | `npm run build` | Builds `frontend/dist` and `backend/dist` |
 | `npm start` | Runs the built backend |
