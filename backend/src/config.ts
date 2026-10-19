@@ -13,7 +13,6 @@ const schema = z
     EMAIL_TRANSPORT: z.enum(['resend', 'console']).default('console'),
     RESEND_API_KEY: z.string().min(1).optional(),
     EMAIL_FROM: z.string().min(1).default('The Gatekeeper <security@mail.example.com>'),
-    HIBP_API_URL: z.url().default('https://api.pwnedpasswords.com'),
     OUTBOUND_TIMEOUT_MS: z.coerce.number().int().positive().default(5000),
   })
   .superRefine((config, ctx) => {

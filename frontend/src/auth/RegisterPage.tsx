@@ -28,7 +28,6 @@ export function RegisterPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [errors, setErrors] = useState<Errors>({});
-  const [breachTimesSeen, setBreachTimesSeen] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
 
   // Turns the API's error into one message under the field it belongs to.
@@ -39,16 +38,6 @@ export function RegisterPage() {
     }
 
     switch (caught.code) {
-      case 'PASSWORD_BREACHED': {
-        const seen = typeof caught.details?.timesSeen === 'number' ? caught.details.timesSeen : 0;
-        setBreachTimesSeen(seen);
-        setErrors({
-          password: `Password is not secure, please choose another password.${
-            seen > 0 ? ` It has appeared in ${seen.toLocaleString()} known data breaches.` : ''
-          }`,
-        });
-        break;
-      }
       case 'EMAIL_TAKEN':
         setErrors({ email: 'An account with this email already exists.' });
         break;
@@ -69,7 +58,6 @@ export function RegisterPage() {
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
     setErrors({});
-    setBreachTimesSeen(null);
     setBusy(true);
     try {
       await register({ displayName, email, password });
@@ -82,7 +70,6 @@ export function RegisterPage() {
   }
 
   const isLengthValid = password.length >= 12 && password.length <= 64;
-  const isBreached = breachTimesSeen !== null;
 
   return (
     <AuthLayout
@@ -154,38 +141,12 @@ export function RegisterPage() {
                 autoComplete="new-password"
                 className="h-[52px]"
                 value={password}
-                onChange={(val) => {
-                  setPassword(val);
-                  if (breachTimesSeen !== null) setBreachTimesSeen(null);
-                }}
+                onChange={(val) => setPassword(val)}
                 invalid={errors.password !== undefined}
                 describedBy={errors.password ? 'register-password-error' : undefined}
               />
 
-              {/* Breach alert banner */}
-              {isBreached && (
-                <div
-                  role="alert"
-                  className="flex items-start gap-3 rounded-[12px] border-3 border-ink bg-alarm p-3.5 text-paper shadow-[4px_4px_0px_0px_#1b1b2f]"
-                >
-                  <div
-                    aria-hidden="true"
-                    className="flex size-[34px] shrink-0 items-center justify-center rounded-full border-3 border-ink bg-paper font-display text-[22px] leading-none text-alarm"
-                  >
-                    !
-                  </div>
-                  <div className="flex flex-1 flex-col gap-1">
-                    <p className="font-display text-[16px] sm:text-[17px] leading-tight text-paper">
-                      UH-OH! This password is in {breachTimesSeen > 0 ? breachTimesSeen.toLocaleString() : 'known'} leaked databases.
-                    </p>
-                    <p className="font-body text-[13px] font-bold leading-snug text-paper">
-                      Hackers already have it on their list. Pick another one. (Checked with Have I Been Pwned: only 5 characters of the password&apos;s hash ever leave the game.)
-                    </p>
-                  </div>
-                </div>
-              )}
-
-              {errors.password && !isBreached && (
+              {errors.password && (
                 <FieldError id="register-password-error">{errors.password}</FieldError>
               )}
 
@@ -201,16 +162,6 @@ export function RegisterPage() {
                   }`}
                 >
                   <span>{isLengthValid ? 'OK' : '•'} 12–64 characters</span>
-                </div>
-
-                <div
-                  className={`flex items-center rounded-full border-2 border-ink px-2.5 py-1 text-[12px] font-extrabold transition-colors ${
-                    isBreached
-                      ? 'bg-alarm text-paper'
-                      : 'bg-mint text-ink'
-                  }`}
-                >
-                  <span>{isBreached ? 'NO  Not in a breach' : 'OK  Not in a breach'}</span>
                 </div>
               </div>
             </div>

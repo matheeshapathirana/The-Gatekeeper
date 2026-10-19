@@ -13,7 +13,6 @@ describe('loadConfig', () => {
       JWT_TTL_MINUTES: 120,
       COOKIE_SECURE: false,
       EMAIL_TRANSPORT: 'console',
-      HIBP_API_URL: 'https://api.pwnedpasswords.com',
       OUTBOUND_TIMEOUT_MS: 5000,
     });
   });

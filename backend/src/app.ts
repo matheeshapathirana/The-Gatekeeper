@@ -5,12 +5,10 @@ import type { DbClient } from './db/client.js';
 import { createAuthRouter } from './auth/routes.js';
 import { errorHandler, notFoundHandler } from './errors.js';
 import type { EmailSender } from './integrations/emailSender.js';
-import type { BreachChecker } from './integrations/hibpClient.js';
 
 export interface AppDeps {
   db: DbClient;
   config: Config;
-  hibp: BreachChecker;
   email: EmailSender;
   // Routes read the time through this so tests can move the clock.
   now?: () => Date;

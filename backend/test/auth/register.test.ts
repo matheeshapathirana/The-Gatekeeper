@@ -63,25 +63,6 @@ describe('POST /api/auth/register', () => {
     expect(await ctx.db.user.count()).toBe(1);
   });
 
-  it('answers 422 PASSWORD_BREACHED with timesSeen and creates no user', async () => {
-    ctx.hibp.result = 3;
-    const res = await register(valid);
-
-    expect(res.status).toBe(422);
-    expect(res.body.error.code).toBe('PASSWORD_BREACHED');
-    expect(res.body.error.details).toEqual({ timesSeen: 3 });
-    expect(await ctx.db.user.count()).toBe(0);
-    expect(ctx.hibp.asked).toEqual([valid.password]);
-  });
-
-  it('still registers when the breach check is unavailable (fails open)', async () => {
-    ctx.hibp.result = null;
-    const res = await register(valid);
-
-    expect(res.status).toBe(201);
-    expect(await ctx.db.user.count()).toBe(1);
-  });
-
   describe('answers 400 VALIDATION and never echoes the password', () => {
     const cases: [string, unknown][] = [
       ['password of 11 characters', { ...valid, password: 'abcdefghijk' }],
