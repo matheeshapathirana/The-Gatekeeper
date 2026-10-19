@@ -1,0 +1,37 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+*.tsbuildinfo
+
+# Prisma Client, regenerated from backend/prisma/schema.prisma by `prisma generate`
+backend/src/generated/
+
+# Test coverage
+coverage/
+
+# Environment files (only the example is committed)
+.env
+.env.*
+!.env.example
+
+# SQLite database files
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+
+# Logs
+*.log
+npm-debug.log*
+
+# Editors and OS
+.idea/
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
+Thumbs.db
+
+# Design documents (kept locally, not published)
+docs/

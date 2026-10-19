@@ -1,0 +1,172 @@
+// Prisma turns changes to this file into SQL migrations (prisma/migrations)
+// and generates the typed client into src/generated/prisma.
+// Models use camelCase in TypeScript; @map/@@map keep the snake_case table and column names.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+enum ScenarioKind {
+  email
+  login_page
+}
+
+enum AttemptStatus {
+  playing
+  passed
+  failed
+}
+
+enum FailReason {
+  breach
+  ransomware
+}
+
+enum VerdictChoice {
+  safe
+  report
+  signed_in
+}
+
+enum IncidentStatus {
+  open
+  solved
+  failed
+}
+
+model User {
+  id           Int       @id @default(autoincrement())
+  email        String    @unique // stored lower-case; the backend normalises it before every write and lookup
+  displayName  String    @map("display_name")
+  passwordHash String    @map("password_hash") // bcrypt, cost 12
+  tokenVersion Int       @default(0) @map("token_version") // +1 on "log out everywhere"
+  failedLogins Int       @default(0) @map("failed_logins")
+  lockedUntil  DateTime? @map("locked_until") // null when not locked
+  createdAt    DateTime  @default(now()) @map("created_at")
+
+  loginChallenges LoginChallenge[]
+  dayAttempts     DayAttempt[]
+  auditLogs       AuditLog[]
+
+  @@map("users")
+}
+
+// One per password-correct login.
+model LoginChallenge {
+  id         String    @id @default(uuid()) // random UUID sent to the client
+  userId     Int       @map("user_id")
+  codeHash   String    @map("code_hash") // SHA-256 of the 6-digit code
+  expiresAt  DateTime  @map("expires_at") // created + 5 minutes
+  attempts   Int       @default(0) // max 5
+  resends    Int       @default(0) // max 3
+  consumedAt DateTime? @map("consumed_at")
+  createdAt  DateTime  @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+  @@map("login_challenges")
+}
+
+// Loaded from src/scenarios/*.json by the seed script.
+model Scenario {
+  id                  String       @id // e.g. "d2-account-renew"
+  day                 Int // 1–5, enforced by the scenario zod schema
+  kind                ScenarioKind
+  isPhishing          Boolean      @map("is_phishing")
+  category            String // main red-flag category
+  breachDamage        Int          @default(25) @map("breach_damage")
+  maliciousAttachment Boolean      @default(false) @map("malicious_attachment")
+  content             Json // the "public" part, what the player sees
+  redFlags            Json         @map("red_flags") // array, revealed after the verdict
+  explanation         String // see docs/08-content-guide.md for the source format
+
+  attemptScenarios AttemptScenario[]
+  verdicts         Verdict[]
+
+  @@map("scenarios")
+}
+
+model DayAttempt {
+  id         String        @id @default(uuid())
+  userId     Int           @map("user_id")
+  day        Int
+  status     AttemptStatus @default(playing)
+  score      Int           @default(0)
+  breach     Int           @default(0)
+  failReason FailReason?   @map("fail_reason")
+  startedAt  DateTime      @default(now()) @map("started_at")
+  endedAt    DateTime?     @map("ended_at")
+
+  user                User                 @relation(fields: [userId], references: [id])
+  attemptScenarios    AttemptScenario[]
+  verdicts            Verdict[]
+  ransomwareIncidents RansomwareIncident[]
+
+  @@index([userId, day])
+  @@map("day_attempts")
+}
+
+// The emails chosen for one attempt.
+model AttemptScenario {
+  attemptId  String    @map("attempt_id")
+  scenarioId String    @map("scenario_id")
+  position   Int
+  servedAt   DateTime? @map("served_at")
+
+  attempt  DayAttempt @relation(fields: [attemptId], references: [id])
+  scenario Scenario   @relation(fields: [scenarioId], references: [id])
+
+  @@id([attemptId, scenarioId])
+  @@map("attempt_scenarios")
+}
+
+model Verdict {
+  id          Int           @id @default(autoincrement())
+  attemptId   String        @map("attempt_id")
+  scenarioId  String        @map("scenario_id")
+  verdict     VerdictChoice
+  correct     Boolean
+  seconds     Float
+  scoreDelta  Int           @map("score_delta")
+  breachDelta Int           @map("breach_delta")
+  createdAt   DateTime      @default(now()) @map("created_at")
+
+  attempt  DayAttempt @relation(fields: [attemptId], references: [id])
+  scenario Scenario   @relation(fields: [scenarioId], references: [id])
+
+  @@unique([attemptId, scenarioId]) // one verdict per email
+  @@map("verdicts")
+}
+
+model RansomwareIncident {
+  id         String         @id @default(uuid())
+  attemptId  String         @map("attempt_id")
+  solution   Int? // current puzzle's answer; never sent to the client
+  triesUsed  Int            @default(0) @map("tries_used") // max 3
+  deadlineAt DateTime       @map("deadline_at") // created + 60 seconds
+  status     IncidentStatus @default(open)
+
+  attempt DayAttempt @relation(fields: [attemptId], references: [id])
+
+  @@index([attemptId])
+  @@map("ransomware_incidents")
+}
+
+model AuditLog {
+  id        Int      @id @default(autoincrement())
+  userId    Int?     @map("user_id")
+  event     String // domain event name
+  detail    Json // never passwords or codes
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User? @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+  @@map("audit_log")
+}
