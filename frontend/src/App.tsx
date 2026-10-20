@@ -1,8 +1,21 @@
 import { useEffect, useState } from 'react';
+import { Navigate, Route, Routes } from 'react-router';
+import { logoutAll } from './api/auth';
+import { useAuth } from './auth/AuthContext';
+import { CodePage } from './auth/CodePage';
+import { GuestOnly } from './auth/GuestOnly';
+import { LoginPage } from './auth/LoginPage';
+import { RegisterPage } from './auth/RegisterPage';
+import { RequireAuth } from './auth/RequireAuth';
+import { AuthLayout } from './components/AuthLayout';
+import { Badge } from './components/ui/badge';
+import { Button } from './components/ui/button';
+import { Card } from './components/ui/card';
 
 type ApiStatus = 'checking' | 'online' | 'offline';
 
-function App() {
+function Home() {
+  const { user, setUser, logout } = useAuth();
   const [apiStatus, setApiStatus] = useState<ApiStatus>('checking');
 
   useEffect(() => {
@@ -17,14 +30,76 @@ function App() {
     return () => controller.abort();
   }, []);
 
+  // Ends every session of this account (the server raises the token version), then this one.
+  async function logoutEverywhere() {
+    try {
+      await logoutAll();
+    } finally {
+      setUser(null);
+    }
+  }
+
   return (
-    <main>
-      <h1>The Gatekeeper</h1>
-      <p>Ravenmoor cyber-safety desk. The game is under construction.</p>
-      <p>
-        API status: <strong>{apiStatus}</strong>
-      </p>
-    </main>
+    <AuthLayout>
+      <Card>
+        <Badge>Signed in</Badge>
+        <div className="flex flex-col gap-1.5">
+          <h1 className="font-display text-[44px] leading-none uppercase">Welcome, {user?.displayName}!</h1>
+          <p className="text-lg text-muted">Ravenmoor cyber-safety desk. The game is under construction.</p>
+        </div>
+        <p className="text-sm text-muted">
+          API status: <strong className="text-ink">{apiStatus}</strong>
+        </p>
+        <div className="flex flex-wrap gap-4">
+          <Button size="sm" onClick={() => void logout()}>
+            Log out
+          </Button>
+          <Button size="sm" variant="neutral" onClick={() => void logoutEverywhere()}>
+            Log out everywhere
+          </Button>
+        </div>
+      </Card>
+    </AuthLayout>
+  );
+}
+
+function App() {
+  return (
+    <Routes>
+      <Route
+        path="/register"
+        element={
+          <GuestOnly>
+            <RegisterPage />
+          </GuestOnly>
+        }
+      />
+      <Route
+        path="/login"
+        element={
+          <GuestOnly>
+            <LoginPage />
+          </GuestOnly>
+        }
+      />
+      <Route
+        path="/login/code"
+        element={
+          <GuestOnly>
+            <CodePage />
+          </GuestOnly>
+        }
+      />
+      <Route
+        path="/"
+        element={
+          <RequireAuth>
+            <Home />
+          </RequireAuth>
+        }
+      />
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
   );
 }
 

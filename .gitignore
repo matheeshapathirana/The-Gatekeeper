@@ -35,3 +35,5 @@ Thumbs.db
 
 # Design documents (kept locally, not published)
 docs/
+
+graphify-out/

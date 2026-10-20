@@ -11,7 +11,10 @@
     "allowImportingTsExtensions": true,
     "allowArbitraryExtensions": true,
     "noEmit": true,
-    "jsx": "react-jsx"
+    "jsx": "react-jsx",
+
+    /* `@/…` points at src/ (also set in vite.config.ts) */
+    "paths": { "@/*": ["./src/*"] }
   },
   "include": ["src"]
 }

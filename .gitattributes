@@ -1,0 +1,11 @@
+# Store text files with LF line endings and check them out with LF on every OS,
+# so Windows and the Linux CI runner see identical files.
+* text=auto eol=lf
+
+# Never touch binary files
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.db binary
