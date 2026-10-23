@@ -1,8 +1,5 @@
-import 'dotenv/config';
-import { createApp } from './app.js';
+import { createConfiguredApp } from './bootstrap.js';
 import { loadConfig, type Config } from './config.js';
-import { createDbClient } from './db/client.js';
-import { createConsoleEmailSender, createResendEmailSender, type EmailSender } from './integrations/emailSender.js';
 
 function readConfig(): Config {
   try {
@@ -14,18 +11,9 @@ function readConfig(): Config {
   }
 }
 
-function buildEmailSender(config: Config): EmailSender {
-  // loadConfig guarantees a key whenever the transport is resend.
-  if (config.EMAIL_TRANSPORT === 'resend' && config.RESEND_API_KEY) {
-    return createResendEmailSender({ apiKey: config.RESEND_API_KEY, from: config.EMAIL_FROM });
-  }
-  return createConsoleEmailSender();
-}
-
 const config = readConfig();
-const db = createDbClient(config.DATABASE_URL);
 
-createApp({ db, config, email: buildEmailSender(config) }).listen(config.PORT, (error) => {
+createConfiguredApp(config).listen(config.PORT, (error) => {
   if (error) {
     console.error(`Could not start the server on port ${config.PORT}:`, error.message);
     process.exit(1);
