@@ -1,0 +1,19 @@
+# Kept out of CLI uploads; secrets live in Vercel environment variables.
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+
+node_modules
+**/node_modules
+**/dist
+backend/src/generated
+backend/data
+docs
+design
+graphify-out
+.idea
+.freebuff
+.superpowers
