@@ -186,7 +186,7 @@ export function MonitorStand({ className }: { className?: string }) {
       className={`flex select-none flex-col items-center ${className ?? ''}`}
     >
       {/* Neck */}
-      <div className="h-[20px] w-[80px] border-3 border-ink bg-[#8a8aa3]" />
+      <div className="h-[32px] w-[80px] border-3 border-ink bg-[#8a8aa3]" />
       {/* Base */}
       <div className="h-[18px] w-[200px] rounded-[9px] border-3 border-ink bg-[#8a8aa3]" />
     </div>
