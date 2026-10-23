@@ -2,13 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { loadConfig } from '../src/config.js';
 
 const secret = 'a'.repeat(32);
-const minimal = { DATABASE_URL: 'file:./x.db', JWT_SECRET: secret };
+const minimal = { DATABASE_URL: 'postgres://localhost:5432/x', JWT_SECRET: secret };
 
 describe('loadConfig', () => {
   it('fills in the documented defaults', () => {
     expect(loadConfig(minimal)).toMatchObject({
       PORT: 3000,
-      DATABASE_URL: 'file:./x.db',
+      DATABASE_URL: 'postgres://localhost:5432/x',
       JWT_SECRET: secret,
       JWT_TTL_MINUTES: 120,
       COOKIE_SECURE: false,

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { SESSION_COOKIE, sessionCookieOptions, signSession, verifySession } from '../../src/auth/jwt.js';
 import { loadConfig } from '../../src/config.js';
 
-const config = loadConfig({ DATABASE_URL: 'file:x.db', JWT_SECRET: 's'.repeat(40) });
+const config = loadConfig({ DATABASE_URL: 'postgres://localhost:5432/x', JWT_SECRET: 's'.repeat(40) });
 const now = new Date('2026-10-19T12:00:00.000Z');
 const seconds = Math.floor(now.getTime() / 1000);
 
@@ -79,7 +79,7 @@ describe('session cookie options', () => {
   });
 
   it('is Secure when COOKIE_SECURE is true', () => {
-    const secure = loadConfig({ DATABASE_URL: 'file:x.db', JWT_SECRET: 's'.repeat(40), COOKIE_SECURE: 'true' });
+    const secure = loadConfig({ DATABASE_URL: 'postgres://localhost:5432/x', JWT_SECRET: 's'.repeat(40), COOKIE_SECURE: 'true' });
 
     expect(sessionCookieOptions(secure).secure).toBe(true);
   });
