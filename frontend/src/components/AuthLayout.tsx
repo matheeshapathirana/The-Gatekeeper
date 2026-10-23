@@ -54,7 +54,12 @@ export function AuthLayout({
       </header>
 
       {/* Main Content Area */}
-      <main className="relative z-20 flex flex-1 items-center justify-center px-4 py-8 sm:py-12">
+      {/* Office screens sit on the monitor stand (md+), so they hug the desk instead of centering */}
+      <main
+        className={`relative z-20 flex flex-1 items-center justify-center px-4 py-8 sm:py-12 ${
+          isBadge ? '' : 'md:items-end md:pb-[44px]'
+        }`}
+      >
         {isBadge ? (
           /* Register Screen layout with Staff Badge */
           <div className="flex w-full max-w-[1240px] flex-col items-center justify-center gap-8 lg:flex-row lg:items-start lg:gap-10 xl:gap-16">
@@ -100,7 +105,7 @@ export function AuthLayout({
             </div>
 
             {/* Monitor Stand (desk center, under terminal) */}
-            <div className="absolute left-1/2 -top-[38px] hidden -translate-x-1/2 md:flex">
+            <div className="absolute left-1/2 -top-[50px] hidden -translate-x-1/2 md:flex">
               <MonitorStand />
             </div>
 
