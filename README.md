@@ -15,7 +15,7 @@ The game is the vehicle for **CIS046-3 Software for Enterprise, Assignment 1**. 
 
 ## Tech stack (summary)
 
-TypeScript everywhere · React + Vite (frontend) · Node.js 24 + Express (backend) · SQLite managed with Prisma ORM · Vitest + Supertest · GitHub Actions.
+TypeScript everywhere · React + Vite (frontend) · Node.js 24 + Express (backend) · PostgreSQL (Prisma Postgres) managed with Prisma ORM · Vitest + Supertest · GitHub Actions.
 
 ## Repository layout
 
@@ -24,7 +24,7 @@ A monorepo with two npm workspaces. Each has its own `package.json`, dependencie
 ```
 the-gatekeeper/
 ├── frontend/            # React 19 + Vite — the game in the browser
-├── backend/             # Express 5 — REST API, Prisma + SQLite, outside services
+├── backend/             # Express 5 — REST API, Prisma + PostgreSQL, outside services
 │   └── prisma/          #   schema.prisma (the data model) + migrations/
 ├── tsconfig.base.json   # strict TypeScript options both workspaces extend
 ├── package.json         # workspaces + root scripts
@@ -37,8 +37,8 @@ Requires **Node.js 24** or later (npm comes with it).
 
 ```bash
 npm install                                   # installs both workspaces and generates Prisma Client
-cp backend/.env.example backend/.env          # local settings: set a random 32+ char JWT_SECRET
-npm run db:migrate                            # creates backend/data/gatekeeper.db from the migrations
+cp backend/.env.example backend/.env          # local settings: database URLs and a random 32+ char JWT_SECRET
+npm run db:deploy -w backend                  # creates the tables in the DATABASE_URL database from the migrations
 npm run dev                                   # backend on :3000, frontend on :5173
 ```
 

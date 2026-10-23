@@ -10,7 +10,8 @@ export default defineConfig({
   datasource: {
     // process.env rather than Prisma's env() helper: env() throws when the variable is missing,
     // which would break `prisma generate` on a fresh clone or in CI. migrate commands still
-    // stop with a clear error when DATABASE_URL is not set.
-    url: process.env.DATABASE_URL,
+    // stop with a clear error when neither URL is set.
+    // DIRECT_URL skips the connection pooler, which migrations need; the app uses the pooled DATABASE_URL.
+    url: process.env.DIRECT_URL ?? process.env.DATABASE_URL,
   },
 });
