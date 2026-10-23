@@ -37,3 +37,6 @@ Thumbs.db
 docs/
 
 graphify-out/
+
+# Vercel CLI link and local build output
+.vercel/
