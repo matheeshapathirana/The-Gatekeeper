@@ -1,0 +1,275 @@
+[
+  {
+    "id": "d2-account-renew",
+    "day": 2,
+    "kind": "email",
+    "category": "links",
+    "public": {
+      "sender": { "name": "Ravenmoor Accounts", "address": "notices@ravenmoor-account-renew.com" },
+      "subject": "Action required: your account expires today",
+      "body": "Dear {displayName},\n\nYour account will be suspended at 17:00 today. Renew now to keep your access:\n\n{{link:renew}}\n\nRavenmoor Accounts Team",
+      "links": [
+        { "id": "renew", "text": "Renew my account", "href": "https://ravenmoor-account-renew.com/login", "page": null }
+      ],
+      "attachment": null
+    },
+    "answer": {
+      "isPhishing": true,
+      "breachDamage": 25,
+      "maliciousAttachment": false,
+      "redFlags": [
+        { "category": "links", "text": "The link goes to ravenmoor-account-renew.com, not accounts.ravenmoor.com." },
+        { "category": "sender", "text": "The sender's domain is not a Ravenmoor domain." },
+        { "category": "pressure", "text": "A same-day deadline pushes you to act without checking." }
+      ],
+      "explanation": "Real account notices come from accounts.ravenmoor.com. A lookalike domain plus a same-day threat is a classic phishing pattern."
+    }
+  },
+  {
+    "id": "d2-it-maintenance",
+    "day": 2,
+    "kind": "email",
+    "category": "links",
+    "public": {
+      "sender": { "name": "IT Service Desk", "address": "servicedesk@it.ravenmoor.com" },
+      "subject": "Planned maintenance on Saturday night",
+      "body": "Hi {displayName},\n\nThe staff file server will be offline from 22:00 on Saturday until about 02:00 on Sunday for maintenance. Please save your work before you leave on Friday.\n\nYou can follow progress on the status page:\n\n{{link:status}}\n\nIT Service Desk",
+      "links": [
+        { "id": "status", "text": "Service status page", "href": "https://it.ravenmoor.com/status", "page": null }
+      ],
+      "attachment": null
+    },
+    "answer": {
+      "isPhishing": false,
+      "breachDamage": 25,
+      "maliciousAttachment": false,
+      "redFlags": [],
+      "explanation": "Both the sender and the link are on it.ravenmoor.com, the real IT Service Desk domain. The link only shows a status page and asks for no password."
+    }
+  },
+  {
+    "id": "d2-payflow-receipt",
+    "day": 2,
+    "kind": "email",
+    "category": "links",
+    "public": {
+      "sender": { "name": "PayFlow Receipts", "address": "receipts@payflow.com" },
+      "subject": "Your PayFlow receipt for 249.00",
+      "body": "Hi {displayName},\n\nThank you for your payment of 249.00 on {date}. If you do not recognise this payment, cancel it within 24 hours:\n\n{{link:cancel}}\n\nPayFlow Customer Care",
+      "links": [
+        { "id": "cancel", "text": "Cancel this payment", "href": "https://payfiow.com/cancel/48821", "page": null }
+      ],
+      "attachment": null
+    },
+    "answer": {
+      "isPhishing": true,
+      "breachDamage": 25,
+      "maliciousAttachment": false,
+      "redFlags": [
+        { "category": "links", "text": "The link goes to payfiow.com (an i and an o instead of an l), not payflow.com." },
+        { "category": "pressure", "text": "A payment you do not recognise and 24 hours to react." }
+      ],
+      "explanation": "The link goes to payfiow.com, which swaps the l for an i and an o. Sender names can be forged, so always hover over the link before you click, especially when money is mentioned."
+    }
+  },
+  {
+    "id": "d2-payflow-statement",
+    "day": 2,
+    "kind": "email",
+    "category": "links",
+    "public": {
+      "sender": { "name": "PayFlow", "address": "statements@payflow.com" },
+      "subject": "Your monthly PayFlow statement is ready",
+      "body": "Hi {displayName},\n\nYour statement for last month is now available. To read it, sign in to your PayFlow account:\n\n{{link:login}}\n\nWe will never ask for your password by email.\n\nPayFlow",
+      "links": [
+        { "id": "login", "text": "Sign in to PayFlow", "href": "https://payflow.com/login", "page": null }
+      ],
+      "attachment": null
+    },
+    "answer": {
+      "isPhishing": false,
+      "breachDamage": 25,
+      "maliciousAttachment": false,
+      "redFlags": [],
+      "explanation": "The link goes to https://payflow.com/login, the one place the Rulebook says to sign in to PayFlow. The email asks for no password or card details and sets no deadline."
+    }
+  },
+  {
+    "id": "d2-subdomain-trick",
+    "day": 2,
+    "kind": "email",
+    "category": "links",
+    "public": {
+      "sender": { "name": "IT Service Desk", "address": "servicedesk@ravenmoor-it.com" },
+      "subject": "Please verify your multi-factor settings",
+      "body": "Hi {displayName},\n\nWe are updating multi-factor authentication for all staff. To avoid being locked out, confirm your settings before Friday:\n\n{{link:verify}}\n\nIT Service Desk",
+      "links": [
+        {
+          "id": "verify",
+          "text": "Verify my settings",
+          "href": "https://it.ravenmoor.com.secure-verify.net/mfa",
+          "page": null
+        }
+      ],
+      "attachment": null
+    },
+    "answer": {
+      "isPhishing": true,
+      "breachDamage": 25,
+      "maliciousAttachment": false,
+      "redFlags": [
+        { "category": "links", "text": "The real domain is the end of the address: this link goes to secure-verify.net." },
+        { "category": "sender", "text": "ravenmoor-it.com is not the IT Service Desk's domain, which is it.ravenmoor.com." }
+      ],
+      "explanation": "In the link it.ravenmoor.com.secure-verify.net, the real owner is the last part before the first slash, secure-verify.net. Putting a familiar name at the front is a trick to make a fake link look real."
+    }
+  },
+  {
+    "id": "d2-cloudbox-folder",
+    "day": 2,
+    "kind": "email",
+    "category": "links",
+    "public": {
+      "sender": { "name": "CloudBox", "address": "share@cloudbox.com" },
+      "subject": "Priya shared the folder \"Q3 planning\" with you",
+      "body": "Hi {displayName},\n\nPriya Nair shared a folder with you on CloudBox: Q3 planning.\n\n{{link:open}}\n\nYou are receiving this because you were added to the folder.",
+      "links": [
+        { "id": "open", "text": "Open folder", "href": "https://cloudbox.com/s/q3-planning", "page": null }
+      ],
+      "attachment": null
+    },
+    "answer": {
+      "isPhishing": false,
+      "breachDamage": 25,
+      "maliciousAttachment": false,
+      "redFlags": [],
+      "explanation": "It comes from share@cloudbox.com, where the Rulebook says shares come from, and the link goes to cloudbox.com. Nothing asks for a password or sets a deadline."
+    }
+  },
+  {
+    "id": "d2-benefits-mismatch",
+    "day": 2,
+    "kind": "email",
+    "category": "links",
+    "public": {
+      "sender": { "name": "Ravenmoor HR Benefits", "address": "hr@ravenmoor-benefits.com" },
+      "subject": "Your annual benefits choices are due",
+      "body": "Hi {displayName},\n\nPlease review and confirm your benefits for next year before the window closes on Friday. Use the portal link below:\n\n{{link:portal}}\n\nRavenmoor HR Benefits",
+      "links": [
+        {
+          "id": "portal",
+          "text": "accounts.ravenmoor.com/benefits",
+          "href": "https://ravenmoor-benefits.com/open",
+          "page": null
+        }
+      ],
+      "attachment": null
+    },
+    "answer": {
+      "isPhishing": true,
+      "breachDamage": 25,
+      "maliciousAttachment": false,
+      "redFlags": [
+        { "category": "links", "text": "The link's text says accounts.ravenmoor.com but it really goes to ravenmoor-benefits.com." },
+        { "category": "sender", "text": "ravenmoor-benefits.com is not a Ravenmoor domain; HR writes from @ravenmoor.com." }
+      ],
+      "explanation": "The text of the link says accounts.ravenmoor.com, but hovering shows it goes to ravenmoor-benefits.com. The words on a link can say anything; only the real address tells you where it goes."
+    }
+  },
+  {
+    "id": "d2-accounts-statement",
+    "day": 2,
+    "kind": "email",
+    "category": "links",
+    "public": {
+      "sender": { "name": "Ravenmoor Accounts", "address": "accounts@accounts.ravenmoor.com" },
+      "subject": "Your expense summary for September",
+      "body": "Hi {displayName},\n\nYour expense summary for September is ready to view. Claims submitted after the 25th will appear in October's summary.\n\n{{link:summary}}\n\nRavenmoor Accounts",
+      "links": [
+        { "id": "summary", "text": "View my summary", "href": "https://accounts.ravenmoor.com/summary", "page": null }
+      ],
+      "attachment": null
+    },
+    "answer": {
+      "isPhishing": false,
+      "breachDamage": 25,
+      "maliciousAttachment": false,
+      "redFlags": [],
+      "explanation": "The sender and the link are both on accounts.ravenmoor.com, the real Accounts domain from the Rulebook. There is no deadline and no request for a password."
+    }
+  },
+  {
+    "id": "d2-parcel-short-link",
+    "day": 2,
+    "kind": "email",
+    "category": "links",
+    "public": {
+      "sender": { "name": "Parcel Notify", "address": "delivery@parcel-notify.net" },
+      "subject": "We could not deliver your parcel",
+      "body": "Hello {displayName},\n\nA courier tried to deliver a parcel to you today but nobody was in. Book a new delivery slot within 12 hours or the parcel will be returned:\n\n{{link:rebook}}\n\nParcel Notify",
+      "links": [
+        { "id": "rebook", "text": "Book a new slot", "href": "https://go-shrt.net/x7Qa9", "page": null }
+      ],
+      "attachment": null
+    },
+    "answer": {
+      "isPhishing": true,
+      "breachDamage": 25,
+      "maliciousAttachment": false,
+      "redFlags": [
+        { "category": "links", "text": "A shortened link hides where it really goes." },
+        { "category": "pressure", "text": "12 hours to rebook or the parcel is returned." },
+        { "category": "sender", "text": "A company you did not order from, with no Ravenmoor connection." }
+      ],
+      "explanation": "The link is shortened, so you cannot see where it leads before you click. Fake delivery notices from companies you never ordered from are common. Real couriers name the sender and the item."
+    }
+  },
+  {
+    "id": "d2-hr-survey",
+    "day": 2,
+    "kind": "email",
+    "category": "links",
+    "public": {
+      "sender": { "name": "Ravenmoor HR", "address": "hr@ravenmoor.com" },
+      "subject": "Staff survey: 5 minutes of your time",
+      "body": "Hi {displayName},\n\nOur yearly staff survey is open until the end of next week. It takes about five minutes and is anonymous.\n\n{{link:survey}}\n\nThank you,\nThe HR Team",
+      "links": [
+        { "id": "survey", "text": "Take the survey", "href": "https://ravenmoor.com/survey", "page": null }
+      ],
+      "attachment": null
+    },
+    "answer": {
+      "isPhishing": false,
+      "breachDamage": 25,
+      "maliciousAttachment": false,
+      "redFlags": [],
+      "explanation": "It comes from hr@ravenmoor.com and the link goes to ravenmoor.com. The deadline is a week away rather than hours, and there is no request for a password."
+    }
+  },
+  {
+    "id": "d2-payroll-tld",
+    "day": 2,
+    "kind": "email",
+    "category": "links",
+    "public": {
+      "sender": { "name": "Ravenmoor Payroll", "address": "payroll@ravenmoor.co" },
+      "subject": "Confirm your bank details for this month's pay",
+      "body": "Hi {displayName},\n\nWe could not match your bank details for this month's pay run. To make sure you are paid on time, please re-enter them here before 12:00 tomorrow:\n\n{{link:bank}}\n\nRavenmoor Payroll",
+      "links": [
+        { "id": "bank", "text": "Update bank details", "href": "https://ravenmoor.co/payroll/bank", "page": null }
+      ],
+      "attachment": null
+    },
+    "answer": {
+      "isPhishing": true,
+      "breachDamage": 25,
+      "maliciousAttachment": false,
+      "redFlags": [
+        { "category": "links", "text": "The link goes to ravenmoor.co, not ravenmoor.com: the ending is different." },
+        { "category": "sender", "text": "The sender's address also ends in .co instead of .com." },
+        { "category": "pressure", "text": "You are told you will not be paid unless you act by tomorrow." }
+      ],
+      "explanation": "Read the whole domain: ravenmoor.co is not ravenmoor.com. One missing letter is easy to miss and costs a fraudster nothing to register. Threatening your pay is meant to make you rush."
+    }
+  }
+]
