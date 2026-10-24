@@ -15,6 +15,7 @@
     "db:generate": "prisma generate",
     "db:migrate": "prisma generate && prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
+    "db:seed": "tsx src/scenarios/seedCli.ts",
     "db:reset": "prisma migrate reset",
     "db:studio": "prisma studio"
   },

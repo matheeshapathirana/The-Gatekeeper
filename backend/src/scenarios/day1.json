@@ -1,0 +1,216 @@
+[
+  {
+    "id": "d1-ipad-prize",
+    "day": 1,
+    "kind": "email",
+    "category": "pressure",
+    "public": {
+      "sender": { "name": "Ravenmoor Prize Team", "address": "prizes.ravenmoor@gmail.com" },
+      "subject": "CONGRATULATIONS! You have won a brand new iPad!!!",
+      "body": "Dear {displayName},\n\nYou were picked at random from all Ravenmoor staff to receive a FREE iPad! You must claim it within 24 hours or the prize goes to someone else.\n\n{{link:claim}}\n\nDo not tell your colleagues until you have claimed it.\n\nRavenmoor Prize Team",
+      "links": [
+        { "id": "claim", "text": "Claim my iPad now", "href": "https://ipad-staff-prize.net/claim", "page": null }
+      ],
+      "attachment": null
+    },
+    "answer": {
+      "isPhishing": true,
+      "breachDamage": 25,
+      "maliciousAttachment": false,
+      "redFlags": [
+        { "category": "sender", "text": "Ravenmoor staff use @ravenmoor.com, not a free Gmail address." },
+        { "category": "pressure", "text": "A 24-hour deadline and a request for secrecy stop you from checking." },
+        { "category": "links", "text": "The link goes to ipad-staff-prize.net, which is not a Ravenmoor domain." }
+      ],
+      "explanation": "The sender is a Gmail address, not @ravenmoor.com. Real company prizes never come from free mail accounts, and a deadline plus a request for secrecy is a classic way to rush you."
+    }
+  },
+  {
+    "id": "d1-room-change",
+    "day": 1,
+    "kind": "email",
+    "category": "sender",
+    "public": {
+      "sender": { "name": "Facilities Office", "address": "facilities@ravenmoor.com" },
+      "subject": "Room change for Thursday's team meeting",
+      "body": "Hi {displayName},\n\nThursday's team meeting has moved from Room 2.14 to Room 3.02 because of a projector fault. The time is the same, 14:00.\n\nThanks,\nFacilities Office",
+      "links": [],
+      "attachment": null
+    },
+    "answer": {
+      "isPhishing": false,
+      "breachDamage": 25,
+      "maliciousAttachment": false,
+      "redFlags": [],
+      "explanation": "It comes from facilities@ravenmoor.com, a real Ravenmoor address. It asks you to do nothing except walk to another room, so there is nothing to trick you into."
+    }
+  },
+  {
+    "id": "d1-gift-cards",
+    "day": 1,
+    "kind": "email",
+    "category": "sender",
+    "public": {
+      "sender": { "name": "Dean Marlowe", "address": "dean.marlowe.office@gmail.com" },
+      "subject": "Quick favour - are you at your desk?",
+      "body": "{displayName},\n\nI am stuck in a meeting and cannot take calls. I need you to buy five gift cards for a client gift, 100 each. I will pay you back today.\n\nReply with the card codes as soon as you have them. Keep this between us for now.\n\nDean",
+      "links": [],
+      "attachment": null
+    },
+    "answer": {
+      "isPhishing": true,
+      "breachDamage": 25,
+      "maliciousAttachment": false,
+      "redFlags": [
+        { "category": "sender", "text": "A senior colleague writing from a personal Gmail address, not @ravenmoor.com." },
+        { "category": "pressure", "text": "Urgency and secrecy: \"keep this between us\" and \"as soon as you have them\"." }
+      ],
+      "explanation": "The sender uses a personal Gmail address instead of @ravenmoor.com. Genuine managers do not ask staff to buy gift cards and send the codes by email; the secrecy is meant to stop you checking."
+    }
+  },
+  {
+    "id": "d1-inheritance",
+    "day": 1,
+    "kind": "email",
+    "category": "sender",
+    "public": {
+      "sender": { "name": "Barrister Henry Okafor", "address": "h.okafor@legal-claims-desk.biz" },
+      "subject": "Unclaimed inheritance of 4,500,000 in your name",
+      "body": "Dear Friend,\n\nI am a barrister handling the estate of a late client who shares your surname. No relatives have come forward, and you may claim the full 4,500,000 as next of kin.\n\nReply with your full name, address and bank details so I can start the transfer. This offer is confidential and expires in 48 hours.\n\nBarrister Okafor",
+      "links": [],
+      "attachment": null
+    },
+    "answer": {
+      "isPhishing": true,
+      "breachDamage": 25,
+      "maliciousAttachment": false,
+      "redFlags": [
+        { "category": "sender", "text": "A stranger from an unknown domain, with a greeting that does not use your name." },
+        { "category": "pressure", "text": "A huge reward, a confidential offer and a 48-hour deadline." }
+      ],
+      "explanation": "A stranger offering millions you never expected is the oldest scam there is. It does not know your name (\"Dear Friend\") and asks for bank details. If it sounds too good to be true, report it."
+    }
+  },
+  {
+    "id": "d1-password-expiry",
+    "day": 1,
+    "kind": "email",
+    "category": "sender",
+    "public": {
+      "sender": { "name": "IT Helpdesk", "address": "helpdesk@ravenmoor-support.net" },
+      "subject": "Your password expires in 2 hours",
+      "body": "Dear User,\n\nYour Ravenmoor password will expire in 2 hours. After that your account will be locked and you will lose access to your email.\n\nKeep your current password by signing in here:\n\n{{link:keep}}\n\nIT Helpdesk",
+      "links": [
+        {
+          "id": "keep",
+          "text": "Keep my password",
+          "href": "http://ravenmoor-support.net/password",
+          "page": {
+            "url": "http://ravenmoor-support.net/password",
+            "secure": false,
+            "brand": "Ravenmoor",
+            "title": "Ravenmoor password check",
+            "fields": ["email", "password"]
+          }
+        }
+      ],
+      "attachment": null
+    },
+    "answer": {
+      "isPhishing": true,
+      "breachDamage": 35,
+      "maliciousAttachment": false,
+      "redFlags": [
+        { "category": "sender", "text": "ravenmoor-support.net is not a Ravenmoor domain; the IT Service Desk is it.ravenmoor.com." },
+        { "category": "pressure", "text": "A two-hour deadline with the threat of losing access." },
+        { "category": "links", "text": "The link goes to ravenmoor-support.net and the page is Not secure." }
+      ],
+      "explanation": "The sender's domain is ravenmoor-support.net, not it.ravenmoor.com. Real IT teams do not ask you to sign in to keep your password, and a two-hour threat is designed to make you click before you look."
+    }
+  },
+  {
+    "id": "d1-lunch-menu",
+    "day": 1,
+    "kind": "email",
+    "category": "sender",
+    "public": {
+      "sender": { "name": "Ravenmoor Canteen", "address": "canteen@ravenmoor.com" },
+      "subject": "This week's lunch menu",
+      "body": "Hi {displayName},\n\nThis week in the canteen: Monday jacket potatoes, Tuesday chicken curry, Wednesday veggie lasagne, Thursday fish and chips, Friday soup and sandwiches.\n\nThe canteen closes at 15:00 on Fridays.\n\nEnjoy,\nThe Canteen Team",
+      "links": [],
+      "attachment": null
+    },
+    "answer": {
+      "isPhishing": false,
+      "breachDamage": 25,
+      "maliciousAttachment": false,
+      "redFlags": [],
+      "explanation": "It comes from canteen@ravenmoor.com and only gives information. There are no links, no attachments and no request, so there is nothing to be tricked into doing."
+    }
+  },
+  {
+    "id": "d1-fire-drill",
+    "day": 1,
+    "kind": "email",
+    "category": "pressure",
+    "public": {
+      "sender": { "name": "Facilities Office", "address": "facilities@ravenmoor.com" },
+      "subject": "URGENT: Fire drill tomorrow at 10:00",
+      "body": "Hi {displayName},\n\nThere is a fire drill tomorrow at 10:00. Please leave the building by the nearest exit when the alarm sounds and meet at the car park. Do not use the lifts.\n\nThe drill should take about 15 minutes.\n\nFacilities Office",
+      "links": [],
+      "attachment": null
+    },
+    "answer": {
+      "isPhishing": false,
+      "breachDamage": 25,
+      "maliciousAttachment": false,
+      "redFlags": [],
+      "explanation": "It comes from facilities@ravenmoor.com and asks you to do nothing online. It sounds urgent, but urgency alone is not a warning sign: what matters is whether it pushes you to click, pay or share something."
+    }
+  },
+  {
+    "id": "d1-welcome-pack",
+    "day": 1,
+    "kind": "email",
+    "category": "sender",
+    "public": {
+      "sender": { "name": "Ravenmoor HR", "address": "hr@ravenmoor.com" },
+      "subject": "Welcome to the team",
+      "body": "Hi {displayName},\n\nWelcome to Ravenmoor! Your induction starts at 09:30 on Monday in the main reception. Please bring photo ID.\n\nIf you have any questions before then, just reply to this email.\n\nThe HR Team",
+      "links": [],
+      "attachment": null
+    },
+    "answer": {
+      "isPhishing": false,
+      "breachDamage": 25,
+      "maliciousAttachment": false,
+      "redFlags": [],
+      "explanation": "It comes from hr@ravenmoor.com, greets you by name and only gives practical information. Nothing in it asks you to click, sign in, pay or open a file."
+    }
+  },
+  {
+    "id": "d1-crypto-double",
+    "day": 1,
+    "kind": "email",
+    "category": "pressure",
+    "public": {
+      "sender": { "name": "Quick Profit Club", "address": "invest@quick-profit-club.biz" },
+      "subject": "Double your money in 24 hours - guaranteed",
+      "body": "Hello {displayName},\n\nSend us any amount of crypto and we send back DOUBLE within 24 hours. Thousands of people have already doubled their savings. Only 50 places left today!\n\n{{link:join}}\n\nDo not miss out.",
+      "links": [
+        { "id": "join", "text": "Join the club", "href": "https://quick-profit-club.biz/join", "page": null }
+      ],
+      "attachment": null
+    },
+    "answer": {
+      "isPhishing": true,
+      "breachDamage": 25,
+      "maliciousAttachment": false,
+      "redFlags": [
+        { "category": "pressure", "text": "\"Guaranteed\" doubling and \"only 50 places left today\" are pressure tactics." },
+        { "category": "sender", "text": "An unknown company on a .biz domain, nothing to do with Ravenmoor." }
+      ],
+      "explanation": "No investment can honestly guarantee to double your money in a day. Fake scarcity (\"only 50 places left\") is there to stop you thinking. Report it and do not reply."
+    }
+  }
+]

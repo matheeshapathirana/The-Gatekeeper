@@ -1,0 +1,384 @@
+[
+  {
+    "id": "d3-payflow-alert",
+    "day": 3,
+    "kind": "login_page",
+    "category": "login_page",
+    "public": {
+      "sender": { "name": "PayFlow Security", "address": "security@payflow.com" },
+      "subject": "Unusual sign-in to your PayFlow account",
+      "body": "Hi {displayName},\n\nWe noticed a sign-in to your PayFlow account from a new device. If this was not you, secure your account now:\n\n{{link:secure}}\n\nPayFlow Security",
+      "links": [
+        {
+          "id": "secure",
+          "text": "Secure my account",
+          "href": "http://payfiow.com/secure",
+          "page": {
+            "url": "http://payfiow.com/secure",
+            "secure": false,
+            "brand": "PayFlow",
+            "title": "Verify your PayFlow account",
+            "fields": ["email", "password", "card_number"]
+          }
+        }
+      ],
+      "attachment": null
+    },
+    "answer": {
+      "isPhishing": true,
+      "breachDamage": 35,
+      "maliciousAttachment": false,
+      "redFlags": [
+        { "category": "login_page", "text": "The address bar says payfiow.com and \"Not secure\", not https://payflow.com." },
+        { "category": "login_page", "text": "A sign-in page never needs your card number." },
+        { "category": "links", "text": "payfiow.com swaps the l in payflow for an i and an o." }
+      ],
+      "explanation": "The page is at payfiow.com, marked Not secure, and asks for a card number. PayFlow sign-in lives only at https://payflow.com/login and never asks for card details to sign in."
+    }
+  },
+  {
+    "id": "d3-cloudbox-share",
+    "day": 3,
+    "kind": "login_page",
+    "category": "login_page",
+    "public": {
+      "sender": { "name": "CloudBox", "address": "share@cloudbox.com" },
+      "subject": "Marcus shared \"Team rota\" with you",
+      "body": "Hi {displayName},\n\nMarcus Bell shared a file with you on CloudBox: Team rota.\n\n{{link:open}}\n\nYou may need to sign in to view it.",
+      "links": [
+        {
+          "id": "open",
+          "text": "Open file",
+          "href": "https://cloudbox.com/login",
+          "page": {
+            "url": "https://cloudbox.com/login",
+            "secure": true,
+            "brand": "CloudBox",
+            "title": "Sign in to CloudBox",
+            "fields": ["email", "password"]
+          }
+        }
+      ],
+      "attachment": null
+    },
+    "answer": {
+      "isPhishing": false,
+      "breachDamage": 25,
+      "maliciousAttachment": false,
+      "redFlags": [],
+      "explanation": "The email comes from share@cloudbox.com and the page is https://cloudbox.com/login with the padlock. It asks only for an email and password, which is all a sign-in page needs."
+    }
+  },
+  {
+    "id": "d3-ravenmoor-padlock",
+    "day": 3,
+    "kind": "login_page",
+    "category": "login_page",
+    "public": {
+      "sender": { "name": "IT Service Desk", "address": "servicedesk@ravenmoor-help.com" },
+      "subject": "Re-confirm your Ravenmoor sign-in",
+      "body": "Hi {displayName},\n\nAs part of a security review, all staff must re-confirm their sign-in this week. The page below is protected by a padlock, so it is safe to use:\n\n{{link:confirm}}\n\nIT Service Desk",
+      "links": [
+        {
+          "id": "confirm",
+          "text": "Confirm my sign-in",
+          "href": "https://ravenmoor.com.login-portal.net/staff",
+          "page": {
+            "url": "https://ravenmoor.com.login-portal.net/staff",
+            "secure": true,
+            "brand": "Ravenmoor",
+            "title": "Ravenmoor staff sign-in",
+            "fields": ["email", "password"]
+          }
+        }
+      ],
+      "attachment": null
+    },
+    "answer": {
+      "isPhishing": true,
+      "breachDamage": 35,
+      "maliciousAttachment": false,
+      "redFlags": [
+        { "category": "login_page", "text": "The padlock is there, but the site is login-portal.net, not ravenmoor.com." },
+        { "category": "sender", "text": "ravenmoor-help.com is not the IT Service Desk's domain (it.ravenmoor.com)." },
+        { "category": "pressure", "text": "The email tells you the padlock makes it safe: a real notice would not need to." }
+      ],
+      "explanation": "A padlock only means the connection is encrypted, not that the site is honest; anyone can get one. The page is at login-portal.net with ravenmoor.com as a decoy at the front. Always read the domain."
+    }
+  },
+  {
+    "id": "d3-payflow-invoice",
+    "day": 3,
+    "kind": "login_page",
+    "category": "login_page",
+    "public": {
+      "sender": { "name": "PayFlow", "address": "invoices@payflow.com" },
+      "subject": "Invoice 20931 is ready to view",
+      "body": "Hi {displayName},\n\nA new invoice from Ravenmoor Supplies is ready in your PayFlow account. Sign in to view and pay it:\n\n{{link:invoice}}\n\nPayFlow",
+      "links": [
+        {
+          "id": "invoice",
+          "text": "View invoice",
+          "href": "https://payflow.com/login",
+          "page": {
+            "url": "https://payflow.com/login",
+            "secure": true,
+            "brand": "PayFlow",
+            "title": "Sign in to PayFlow",
+            "fields": ["email", "password"]
+          }
+        }
+      ],
+      "attachment": null
+    },
+    "answer": {
+      "isPhishing": false,
+      "breachDamage": 25,
+      "maliciousAttachment": false,
+      "redFlags": [],
+      "explanation": "The page is https://payflow.com/login, the only place the Rulebook says to sign in to PayFlow. It asks for just an email and a password, and the email sets no deadline."
+    }
+  },
+  {
+    "id": "d3-cloudbox-dob",
+    "day": 3,
+    "kind": "login_page",
+    "category": "login_page",
+    "public": {
+      "sender": { "name": "CloudBox", "address": "share@cloudbox.com" },
+      "subject": "Rosa shared \"Salary review\" with you",
+      "body": "Hi {displayName},\n\nRosa Quinn shared a document with you on CloudBox: Salary review.\n\n{{link:view}}\n\nYou will need to confirm your identity to open it.",
+      "links": [
+        {
+          "id": "view",
+          "text": "View document",
+          "href": "https://cloudbox-secure.com/login",
+          "page": {
+            "url": "https://cloudbox-secure.com/login",
+            "secure": true,
+            "brand": "CloudBox",
+            "title": "Confirm your identity",
+            "fields": ["email", "password", "date_of_birth"]
+          }
+        }
+      ],
+      "attachment": null
+    },
+    "answer": {
+      "isPhishing": true,
+      "breachDamage": 35,
+      "maliciousAttachment": false,
+      "redFlags": [
+        { "category": "login_page", "text": "The page asks for your date of birth, which a CloudBox sign-in never does." },
+        { "category": "links", "text": "cloudbox-secure.com is not cloudbox.com." }
+      ],
+      "explanation": "The page asks for your date of birth, which a real sign-in does not need, and sits on cloudbox-secure.com, not cloudbox.com. Extra personal questions on a login page are a sign it is collecting details to steal your identity."
+    }
+  },
+  {
+    "id": "d3-password-reset",
+    "day": 3,
+    "kind": "login_page",
+    "category": "login_page",
+    "public": {
+      "sender": { "name": "Ravenmoor Accounts", "address": "accounts@accounts.ravenmoor.com" },
+      "subject": "Reset your Ravenmoor password",
+      "body": "Hi {displayName},\n\nYou asked to reset your Ravenmoor password. Use the link below to choose a new one. The link works for one hour.\n\n{{link:reset}}\n\nIf you did not ask for this, you can ignore this email and your password will stay the same.",
+      "links": [
+        {
+          "id": "reset",
+          "text": "Choose a new password",
+          "href": "https://accounts.ravenmoor.com/reset",
+          "page": {
+            "url": "https://accounts.ravenmoor.com/reset",
+            "secure": true,
+            "brand": "Ravenmoor",
+            "title": "Reset your password",
+            "fields": ["email"]
+          }
+        }
+      ],
+      "attachment": null
+    },
+    "answer": {
+      "isPhishing": false,
+      "breachDamage": 25,
+      "maliciousAttachment": false,
+      "redFlags": [],
+      "explanation": "Sender, link and page are all on accounts.ravenmoor.com, and the page asks only for your email. Reset mails are expected when you asked for one, and they tell you to ignore it if you did not."
+    }
+  },
+  {
+    "id": "d3-wifi-http",
+    "day": 3,
+    "kind": "login_page",
+    "category": "login_page",
+    "public": {
+      "sender": { "name": "Ravenmoor Wi-Fi", "address": "wifi@ravenmoor-wireless.net" },
+      "subject": "Your office Wi-Fi access is ending",
+      "body": "Dear {displayName},\n\nYour access to the office Wi-Fi ends tonight. To keep it, sign in with your Ravenmoor details on the page below:\n\n{{link:renew}}\n\nNetwork Team",
+      "links": [
+        {
+          "id": "renew",
+          "text": "Renew Wi-Fi access",
+          "href": "http://ravenmoor-wireless.net/login",
+          "page": {
+            "url": "http://ravenmoor-wireless.net/login",
+            "secure": false,
+            "brand": "Ravenmoor",
+            "title": "Ravenmoor Wi-Fi sign-in",
+            "fields": ["email", "password"]
+          }
+        }
+      ],
+      "attachment": null
+    },
+    "answer": {
+      "isPhishing": true,
+      "breachDamage": 35,
+      "maliciousAttachment": false,
+      "redFlags": [
+        { "category": "login_page", "text": "The page address starts with http:// and the browser says Not secure." },
+        { "category": "sender", "text": "ravenmoor-wireless.net is not a Ravenmoor domain." },
+        { "category": "pressure", "text": "Access ends tonight, so act now." }
+      ],
+      "explanation": "The page is on ravenmoor-wireless.net and the browser warns it is Not secure. A page that asks for your Ravenmoor password must be on ravenmoor.com and use the padlock; this one is neither."
+    }
+  },
+  {
+    "id": "d3-timesheet",
+    "day": 3,
+    "kind": "login_page",
+    "category": "login_page",
+    "public": {
+      "sender": { "name": "Ravenmoor Payroll", "address": "payroll@ravenmoor.com" },
+      "subject": "Reminder: submit your timesheet by Friday",
+      "body": "Hi {displayName},\n\nA friendly reminder to submit your timesheet by Friday 17:00. You can do it on the staff portal:\n\n{{link:portal}}\n\nThanks,\nPayroll",
+      "links": [
+        {
+          "id": "portal",
+          "text": "Open timesheets",
+          "href": "https://ravenmoor.com/timesheets",
+          "page": {
+            "url": "https://ravenmoor.com/timesheets",
+            "secure": true,
+            "brand": "Ravenmoor",
+            "title": "Staff timesheets",
+            "fields": ["email", "password"]
+          }
+        }
+      ],
+      "attachment": null
+    },
+    "answer": {
+      "isPhishing": false,
+      "breachDamage": 25,
+      "maliciousAttachment": false,
+      "redFlags": [],
+      "explanation": "The sender, the link and the page are all on ravenmoor.com, with the padlock. A reminder with a normal weekly deadline is just a reminder."
+    }
+  },
+  {
+    "id": "d3-hr-verify",
+    "day": 3,
+    "kind": "login_page",
+    "category": "login_page",
+    "public": {
+      "sender": { "name": "Ravenmoor HR", "address": "hr@ravenmoor-hr.com" },
+      "subject": "Verify your identity for payroll",
+      "body": "Hi {displayName},\n\nFor a payroll system upgrade, every employee must verify their identity. Please complete the form today so your next payslip is not delayed:\n\n{{link:verify}}\n\nHR Team",
+      "links": [
+        {
+          "id": "verify",
+          "text": "Verify now",
+          "href": "https://ravenmoor-hr.com/verify",
+          "page": {
+            "url": "https://ravenmoor-hr.com/verify",
+            "secure": true,
+            "brand": "Ravenmoor",
+            "title": "Ravenmoor HR identity check",
+            "fields": ["email", "password", "date_of_birth", "phone"]
+          }
+        }
+      ],
+      "attachment": null
+    },
+    "answer": {
+      "isPhishing": true,
+      "breachDamage": 35,
+      "maliciousAttachment": false,
+      "redFlags": [
+        { "category": "login_page", "text": "The form asks for your date of birth and phone number on top of your password." },
+        { "category": "sender", "text": "ravenmoor-hr.com is not ravenmoor.com." },
+        { "category": "pressure", "text": "\"Today\" and a delayed payslip push you to hurry." }
+      ],
+      "explanation": "The page is on ravenmoor-hr.com, not ravenmoor.com, and asks for your date of birth and phone on top of a password. A sign-in form never needs so much. Collecting extra personal details is the point."
+    }
+  },
+  {
+    "id": "d3-leave-approved",
+    "day": 3,
+    "kind": "login_page",
+    "category": "login_page",
+    "public": {
+      "sender": { "name": "Ravenmoor HR", "address": "hr@ravenmoor.com" },
+      "subject": "Your leave request was approved",
+      "body": "Hi {displayName},\n\nYour leave request has been approved. You can see the details on the staff portal:\n\n{{link:leave}}\n\nEnjoy your time off!\nHR Team",
+      "links": [
+        {
+          "id": "leave",
+          "text": "View my leave",
+          "href": "https://ravenmoor.com/leave",
+          "page": {
+            "url": "https://ravenmoor.com/leave",
+            "secure": true,
+            "brand": "Ravenmoor",
+            "title": "Staff leave",
+            "fields": ["email", "password"]
+          }
+        }
+      ],
+      "attachment": null
+    },
+    "answer": {
+      "isPhishing": false,
+      "breachDamage": 25,
+      "maliciousAttachment": false,
+      "redFlags": [],
+      "explanation": "Everything is on ravenmoor.com, from the sender to the sign-in page with its padlock. It brings good news and sets no deadline, and the page asks for nothing beyond an email and password."
+    }
+  },
+  {
+    "id": "d3-cloudbox-signin-notice",
+    "day": 3,
+    "kind": "login_page",
+    "category": "login_page",
+    "public": {
+      "sender": { "name": "CloudBox", "address": "notices@cloudbox.com" },
+      "subject": "New sign-in to your CloudBox account",
+      "body": "Hi {displayName},\n\nWe saw a new sign-in to your CloudBox account from a laptop in your usual city. If it was you, no action is needed. If not, go to the sign-in page and change your password:\n\n{{link:account}}\n\nCloudBox",
+      "links": [
+        {
+          "id": "account",
+          "text": "Go to CloudBox",
+          "href": "https://cloudbox.com/login",
+          "page": {
+            "url": "https://cloudbox.com/login",
+            "secure": true,
+            "brand": "CloudBox",
+            "title": "Sign in to CloudBox",
+            "fields": ["email", "password"]
+          }
+        }
+      ],
+      "attachment": null
+    },
+    "answer": {
+      "isPhishing": false,
+      "breachDamage": 25,
+      "maliciousAttachment": false,
+      "redFlags": [],
+      "explanation": "It comes from cloudbox.com and the link goes to https://cloudbox.com/login with a padlock. It says no action is needed if it was you. Security alerts are not always scams, so check the address, not the alarm."
+    }
+  }
+]
