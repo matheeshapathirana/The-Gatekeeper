@@ -6,6 +6,11 @@ All notable changes to The Gatekeeper are recorded here. The format follows [Kee
 
 ### Added
 
+- **Scenario bank (Days 1–3)** (roadmap Phase 2, "Scenario format and seed"):
+  - `backend/src/scenarios/schema.ts`: the zod schema for the scenario format in [docs/08 §3](docs/08-content-guide.md), including the structural rules (every `{{link:id}}` has a link and vice versa, only `{displayName}`, `{date}` and `{time}` placeholders, a `login_page` scenario needs a page, phishing needs 1–4 red flags and genuine mail none).
+  - `day1.json`, `day2.json`, `day3.json`: 9, 11 and 11 hand-written scenarios (5, 6 and 5 phishing); `day4.json` and `day5.json` are empty until Phases 3–4.
+  - `loadScenarios()` validates all five files and rejects duplicate IDs, naming the file and scenario; `seedScenarios()` upserts them into the `scenarios` table; `npm run db:seed -w backend` runs both.
+  - Tests: schema rules, bank-wide checks (unique IDs, phishing share 40–60%, genuine mail uses only Rulebook domains), and the seed against the throwaway Postgres.
 - **Authentication system (API and frontend)** covering registration, login with emailed one-time code, JWT session cookie, protected routes, and Figma-matched UI (roadmap Phase 1, "Virtual identity: registration, login and session"):
   - **Backend routes under `/api/auth`**:
     - `POST /register`: creates users with email, display name, and password; bcrypt-hashes with cost 12.
