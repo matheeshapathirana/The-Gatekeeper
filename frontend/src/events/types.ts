@@ -1,0 +1,59 @@
+// The event catalogue from docs/05-event-driven.md §3. Every event the game bus can carry,
+// with the payload it must be emitted with.
+
+export type Verdict = 'safe' | 'report' | 'signed_in';
+
+export type DayEndReason = 'clock' | 'all_decided' | 'breach' | 'ransomware';
+
+/** An email as served by `/next`: the public part only, never the answer. */
+export type PublicScenario = {
+  id: string;
+  day: number;
+  kind: 'email' | 'login_page';
+  sender: { name: string; address: string };
+  subject: string;
+  body: string;
+  links: {
+    id: string;
+    text: string;
+    href: string;
+    page: {
+      url: string;
+      secure: boolean;
+      brand: string;
+      title: string;
+      fields: string[];
+    } | null;
+  }[];
+  attachment: { name: string; sizeKb: number } | null;
+};
+
+/** The server's reply to a verdict, minus the fields the bus carries separately. */
+export type VerdictResult = {
+  correct: boolean;
+  scoreDelta: number;
+  breachDelta: number;
+  score: number;
+  breach: number;
+  redFlags: { category: string; text: string }[];
+  explanation: string;
+  ransomwareIncidentId?: string;
+  dayFailed: boolean;
+};
+
+export type LeaderboardEntry = { rank: number; displayName: string; score: number };
+
+export type GameEvents = {
+  dayStarted: { attemptId: string; day: number; clockSeconds: number };
+  emailArrived: { scenario: PublicScenario };
+  emailOpened: { scenarioId: string; openedAt: number };
+  senderInspected: { scenarioId: string };
+  linkHovered: { url: string | null };
+  verdictGiven: { scenarioId: string; verdict: Verdict; seconds: number };
+  verdictResolved: { scenarioId: string; result: VerdictResult };
+  breachChanged: { breach: number };
+  ransomwareTriggered: { incidentId: string };
+  ransomwareResolved: { incidentId: string; solved: boolean };
+  dayEnded: { reason: DayEndReason };
+  leaderboardUpdated: { entries: LeaderboardEntry[] };
+};
