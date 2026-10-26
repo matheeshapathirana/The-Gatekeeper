@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Navigate, Route, Routes } from 'react-router';
+import { Link, Navigate, Route, Routes } from 'react-router';
 import { logoutAll } from './api/auth';
 import { useAuth } from './auth/AuthContext';
 import { CodePage } from './auth/CodePage';
@@ -9,8 +9,9 @@ import { RegisterPage } from './auth/RegisterPage';
 import { RequireAuth } from './auth/RequireAuth';
 import { AuthLayout } from './components/AuthLayout';
 import { Badge } from './components/ui/badge';
-import { Button } from './components/ui/button';
+import { Button, buttonVariants } from './components/ui/button';
 import { Card } from './components/ui/card';
+import { DesktopShell } from './desktop/DesktopShell';
 
 type ApiStatus = 'checking' | 'online' | 'offline';
 
@@ -51,6 +52,9 @@ function Home() {
           API status: <strong className="text-ink">{apiStatus}</strong>
         </p>
         <div className="flex flex-wrap gap-4">
+          <Link to="/desk" className={buttonVariants({ size: 'sm' })}>
+            Open desk
+          </Link>
           <Button size="sm" onClick={() => void logout()}>
             Log out
           </Button>
@@ -95,6 +99,14 @@ function App() {
         element={
           <RequireAuth>
             <Home />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/desk"
+        element={
+          <RequireAuth>
+            <DesktopShell />
           </RequireAuth>
         }
       />
