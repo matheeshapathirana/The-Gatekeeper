@@ -6,6 +6,11 @@ All notable changes to The Gatekeeper are recorded here. The format follows [Kee
 
 ### Added
 
+- **Client game event bus** (roadmap Phase 2, "Event bus"):
+  - `frontend/src/events/types.ts`: the `GameEvents` map with the 12 events and payloads from the catalogue in [docs/05 §3](docs/05-event-driven.md).
+  - `gameBus.ts`: `createBus()` with `on` (returns an unsubscribe function) and `emit`, and the shared `gameBus` instance.
+  - `useGameEvent(type, handler)`: subscribes while the component is mounted and always calls the latest handler, so inline functions do not resubscribe on every render.
+  - Frontend test setup (Vitest, jsdom, Testing Library) with `npm test -w frontend`; the root `npm test` now runs both workspaces.
 - **Scenario bank (Days 1–3)** (roadmap Phase 2, "Scenario format and seed"):
   - `backend/src/scenarios/schema.ts`: the zod schema for the scenario format in [docs/08 §3](docs/08-content-guide.md), including the structural rules (every `{{link:id}}` has a link and vice versa, only `{displayName}`, `{date}` and `{time}` placeholders, a `login_page` scenario needs a page, phishing needs 1–4 red flags and genuine mail none).
   - `day1.json`, `day2.json`, `day3.json`: 9, 11 and 11 hand-written scenarios (5, 6 and 5 phishing); `day4.json` and `day5.json` are empty until Phases 3–4.
