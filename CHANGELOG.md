@@ -6,6 +6,12 @@ All notable changes to The Gatekeeper are recorded here. The format follows [Kee
 
 ### Added
 
+- **Desktop shell** (roadmap Phase 2, "Desktop shell"):
+  - `frontend/src/desktop/`: `DesktopShell` (HUD on top, app windows in the middle, status bar and Rulebook toggle at the bottom) and `AppWindow`, the titled window the Inbox and Browser apps will render in.
+  - `Hud` with day, day clock, score, unread count and Breach meter; `useHudState` keeps them in step with the game bus (`dayStarted`, `emailArrived`, `emailOpened`, `verdictResolved`, `breachChanged`).
+  - `StatusBar` shows the hovered link's real URL from `linkHovered`.
+  - `Rulebook` window listing Ravenmoor's official domains from [docs/08 §2](docs/08-content-guide.md).
+  - `/desk` route behind `RequireAuth`, linked from the home page.
 - **Client game event bus** (roadmap Phase 2, "Event bus"):
   - `frontend/src/events/types.ts`: the `GameEvents` map with the 12 events and payloads from the catalogue in [docs/05 §3](docs/05-event-driven.md).
   - `gameBus.ts`: `createBus()` with `on` (returns an unsubscribe function) and `emit`, and the shared `gameBus` instance.
