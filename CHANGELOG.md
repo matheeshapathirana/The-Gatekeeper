@@ -6,6 +6,14 @@ All notable changes to The Gatekeeper are recorded here. The format follows [Kee
 
 ### Added
 
+- **Attempts and verdicts API** (roadmap Phase 2, "Attempts and verdicts API"):
+  - `backend/src/game/`: `dayRules` (emails, arrival interval and clock per day from [docs/02 §3](docs/02-gameplay.md)) and `scoring` (`judgeVerdict`: +100 plus speed bonus, −25 false alarm, breach damage for a trusted phish; Sign in counts as Safe).
+  - `POST /api/game/attempts`: days unlock in order; picks the day's emails at random, half phishing.
+  - `GET /api/game/attempts/:id/next`: serves the next email in order with only its public fields and the `{displayName}`, `{date}` and `{time}` placeholders filled; 204 when all are served.
+  - `POST /api/game/attempts/:id/verdicts`: judges on the server, stores the verdict and the attempt's score and Breach in one transaction, then reveals the red flags and explanation; a Breach of 100 fails the day.
+  - Ownership (`403 NOT_YOUR_ATTEMPT`) on every attempt route; error codes listed in [docs/03 §8](docs/03-architecture.md).
+  - Prisma error helpers moved to `backend/src/db/errors.ts` for both routers.
+  - Tests: scoring and day rules, scenario redaction and picking, and the three routes against the throwaway Postgres (answer secrecy, unlock order, one verdict per email, breach failure).
 - **Desktop shell** (roadmap Phase 2, "Desktop shell"):
   - `frontend/src/desktop/`: `DesktopShell` (HUD on top, app windows in the middle, status bar and Rulebook toggle at the bottom) and `AppWindow`, the titled window the Inbox and Browser apps will render in.
   - `Hud` with day, day clock, score, unread count and Breach meter; `useHudState` keeps them in step with the game bus (`dayStarted`, `emailArrived`, `emailOpened`, `verdictResolved`, `breachChanged`).
