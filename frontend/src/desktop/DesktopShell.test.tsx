@@ -1,0 +1,94 @@
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it } from 'vitest';
+import { gameBus } from '@/events/gameBus';
+import type { PublicScenario, VerdictResult } from '@/events/types';
+import { DesktopShell } from './DesktopShell';
+import { formatClock } from './formatClock';
+
+afterEach(cleanup);
+
+const scenario = (id: string): PublicScenario => ({
+  id,
+  day: 1,
+  kind: 'email',
+  sender: { name: 'A', address: 'a@x.com' },
+  subject: 's',
+  body: 'b',
+  links: [],
+  attachment: null,
+});
+
+const result = (score: number, breach: number): VerdictResult => ({
+  correct: true,
+  scoreDelta: 0,
+  breachDelta: 0,
+  score,
+  breach,
+  redFlags: [],
+  explanation: '',
+  dayFailed: false,
+});
+
+describe('formatClock', () => {
+  it('formats m:ss and floors at zero', () => {
+    expect(formatClock(180)).toBe('3:00');
+    expect(formatClock(65.2)).toBe('1:06');
+    expect(formatClock(-4)).toBe('0:00');
+  });
+});
+
+describe('DesktopShell', () => {
+  it('shows the day and clock once the day starts', () => {
+    render(<DesktopShell />);
+    act(() => gameBus.emit('dayStarted', { attemptId: 'a', day: 2, clockSeconds: 210 }));
+
+    expect(screen.getByTestId('hud-day').textContent).toBe('2');
+    expect(screen.getByRole('timer').textContent).toContain('3:30');
+  });
+
+  it('counts unread emails: arrivals up, opened down', () => {
+    render(<DesktopShell />);
+    act(() => {
+      gameBus.emit('emailArrived', { scenario: scenario('e1') });
+      gameBus.emit('emailArrived', { scenario: scenario('e2') });
+    });
+    expect(screen.getByTestId('hud-unread').textContent).toBe('2');
+
+    act(() => gameBus.emit('emailOpened', { scenarioId: 'e1', openedAt: 1 }));
+    expect(screen.getByTestId('hud-unread').textContent).toBe('1');
+  });
+
+  it('updates score and breach from a verdict, and clamps the meter', () => {
+    render(<DesktopShell />);
+    act(() => gameBus.emit('verdictResolved', { scenarioId: 'e1', result: result(1240, 35) }));
+
+    expect(screen.getByTestId('hud-score').textContent).toBe('1,240');
+    expect(screen.getByRole('meter').getAttribute('aria-valuenow')).toBe('35');
+
+    act(() => gameBus.emit('breachChanged', { breach: 140 }));
+    expect(screen.getByRole('meter').getAttribute('aria-valuenow')).toBe('100');
+  });
+
+  it('shows the hovered link in the status bar and clears it', () => {
+    render(<DesktopShell />);
+    const bar = screen.getByRole('status');
+    expect(bar.textContent).toBe('Ready');
+
+    act(() => gameBus.emit('linkHovered', { url: 'https://payflow-verify.net/login' }));
+    expect(bar.textContent).toBe('https://payflow-verify.net/login');
+
+    act(() => gameBus.emit('linkHovered', { url: null }));
+    expect(bar.textContent).toBe('Ready');
+  });
+
+  it('opens and closes the Rulebook with the official domains', () => {
+    render(<DesktopShell />);
+    expect(screen.queryByText('payflow.com')).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Rulebook' }));
+    expect(screen.getByText('payflow.com')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Close Rulebook' }));
+    expect(screen.queryByText('payflow.com')).toBeNull();
+  });
+});
