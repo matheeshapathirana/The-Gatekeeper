@@ -1,0 +1,142 @@
+import { Router, type Request } from 'express';
+import type { AppDeps } from '../app.js';
+import { authedUser, createRequireAuth } from '../auth/requireAuth.js';
+import { AppError } from '../errors.js';
+import { parseBody } from '../validate.js';
+import { dayRules } from './dayRules.js';
+import { pickScenarios, toPublicScenario } from './publicScenario.js';
+import { startAttemptSchema, verdictSchema } from './schemas.js';
+import { BREACH_LIMIT, judgeVerdict } from './scoring.js';
+
+const attemptOver = () => new AppError(409, 'ATTEMPT_OVER', 'This day has already ended.');
+
+export function createGameRouter(deps: AppDeps): Router {
+  const { db, now = () => new Date() } = deps;
+  const router = Router();
+  router.use(createRequireAuth(deps));
+
+  // Every route below acts on an attempt that exists, belongs to the player, and is still being played.
+  async function playingAttempt(req: Request) {
+    const user = authedUser(req);
+    const attempt = await db.dayAttempt.findUnique({ where: { id: String(req.params.id) } });
+    if (!attempt) throw new AppError(404, 'ATTEMPT_NOT_FOUND', 'No such attempt.');
+    if (attempt.userId !== user.id) throw new AppError(403, 'NOT_YOUR_ATTEMPT', 'This attempt belongs to another player.');
+    if (attempt.status !== 'playing') throw attemptOver();
+    return { user, attempt };
+  }
+
+  router.post('/attempts', async (req, res) => {
+    const user = authedUser(req);
+    const { day } = parseBody(startAttemptSchema, req.body);
+
+    // Days unlock in order: day N needs a passed attempt on day N − 1.
+    if (day > 1) {
+      const passed = await db.dayAttempt.findFirst({
+        where: { userId: user.id, day: day - 1, status: 'passed' },
+        select: { id: true },
+      });
+      if (!passed) throw new AppError(403, 'DAY_LOCKED', `Pass day ${day - 1} to unlock day ${day}.`);
+    }
+
+    const rule = dayRules[day];
+    const pool = await db.scenario.findMany({ where: { day }, select: { id: true, isPhishing: true } });
+    if (pool.length < rule.emailCount) {
+      throw new AppError(503, 'DAY_NOT_READY', `Day ${day} is not available yet.`);
+    }
+
+    const chosen = pickScenarios(pool, rule.emailCount);
+    const attempt = await db.dayAttempt.create({
+      data: {
+        userId: user.id,
+        day,
+        startedAt: now(),
+        attemptScenarios: { create: chosen.map(({ id }, position) => ({ scenarioId: id, position })) },
+      },
+    });
+
+    res.status(201).json({ attemptId: attempt.id, day, ...rule });
+  });
+
+  router.get('/attempts/:id/next', async (req, res) => {
+    const { user, attempt } = await playingAttempt(req);
+
+    // Claim the next unserved email. The servedAt guard means two quick calls never serve the
+    // same one: whoever loses the race simply tries the next position.
+    for (;;) {
+      const next = await db.attemptScenario.findFirst({
+        where: { attemptId: attempt.id, servedAt: null },
+        orderBy: { position: 'asc' },
+        select: { scenarioId: true, scenario: { select: { id: true, kind: true, content: true } } },
+      });
+      if (!next) {
+        res.status(204).end();
+        return;
+      }
+
+      const servedAt = now();
+      const { count } = await db.attemptScenario.updateMany({
+        where: { attemptId: attempt.id, scenarioId: next.scenarioId, servedAt: null },
+        data: { servedAt },
+      });
+      if (count === 1) {
+        res.json({ scenario: toPublicScenario(next.scenario, { displayName: user.displayName, now: servedAt }) });
+        return;
+      }
+    }
+  });
+
+  router.post('/attempts/:id/verdicts', async (req, res) => {
+    const { attempt } = await playingAttempt(req);
+    const { scenarioId, verdict, seconds } = parseBody(verdictSchema, req.body);
+
+    const slot = await db.attemptScenario.findUnique({
+      where: { attemptId_scenarioId: { attemptId: attempt.id, scenarioId } },
+      include: { scenario: true },
+    });
+    if (!slot) throw new AppError(404, 'NOT_IN_ATTEMPT', 'That email is not part of this day.');
+    if (!slot.servedAt) throw new AppError(409, 'NOT_SERVED', 'That email has not arrived yet.');
+
+    const { scenario } = slot;
+    if (verdict === 'signed_in' && scenario.kind !== 'login_page') {
+      throw new AppError(400, 'VALIDATION', 'Sign in is only possible on a login page.', { fields: ['verdict'] });
+    }
+
+    const judgement = judgeVerdict(scenario, verdict, seconds);
+
+    // The verdict row and the attempt totals change together or not at all. Neither statement
+    // can fail on a conflict, so the transaction only ever rolls back from an AppError thrown here.
+    // Malicious attachments (ransomware) arrive with Day 4 in Phase 3.
+    const updated = await db.$transaction(async (tx) => {
+      // The unique (attempt, scenario) index decides which of two racing verdicts counts.
+      const { count } = await tx.verdict.createMany({
+        data: { attemptId: attempt.id, scenarioId, verdict, seconds, ...judgement },
+        skipDuplicates: true,
+      });
+      if (count === 0) throw new AppError(409, 'ALREADY_DECIDED', 'You have already decided on that email.');
+
+      const [totals] = await tx.dayAttempt.updateManyAndReturn({
+        where: { id: attempt.id, status: 'playing' },
+        data: { score: { increment: judgement.scoreDelta }, breach: { increment: judgement.breachDelta } },
+      });
+      // Another request ended the day after playingAttempt() looked.
+      if (!totals) throw attemptOver();
+      if (totals.breach < BREACH_LIMIT) return totals;
+
+      return tx.dayAttempt.update({
+        where: { id: attempt.id },
+        data: { breach: BREACH_LIMIT, status: 'failed', failReason: 'breach', endedAt: now() },
+      });
+    });
+
+    res.json({
+      ...judgement,
+      score: updated.score,
+      breach: updated.breach,
+      redFlags: scenario.redFlags,
+      explanation: scenario.explanation,
+      dayFailed: updated.status === 'failed',
+    });
+  });
+
+  return router;
+}
