@@ -18,7 +18,7 @@ const value = 'font-mono text-[16px] font-bold';
 
 export function Hud({ day, secondsLeft, score, breach, unread }: HudProps) {
   return (
-    <header className="flex flex-wrap items-center gap-3 border-b-3 border-ink bg-sun px-4 py-3 sm:px-6">
+    <header className="relative z-50 flex flex-wrap items-center gap-3 border-b-3 border-ink bg-sun px-4 py-3 sm:px-6">
       <span className="mr-auto font-display text-[26px] leading-none text-ink">THE GATEKEEPER</span>
 
       <span className={pill}>
