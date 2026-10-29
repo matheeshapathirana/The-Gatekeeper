@@ -6,6 +6,12 @@ All notable changes to The Gatekeeper are recorded here. The format follows [Kee
 
 ### Added
 
+- **Email app** (roadmap Phase 2, "Email app"):
+  - `frontend/src/mail/`: `MailApp` on the `/desk` desktop with the `Inbox` (arrival order, unread dot, decided icon and word), the `ReadingPane`, and the `FeedbackCard` shown after each decision.
+  - The sender name expands to the real address on click (`senderInspected`); links render as `href="#"` and report their real URL through `linkHovered`, so hovering shows it in the status bar and a middle-click cannot leave the game. The attachment is an inert chip until Phase 3.
+  - SAFE and REPORT PHISH emit `verdictGiven` with the seconds since opening (kept within the server's 0�3600 range). The feedback card shows NICE CATCH!, ALL CLEAR!, FALSE ALARM or YOU GOT PHISHED with the server's red flags and explanation.
+  - `useVerdictSender` calls `POST /api/game/attempts/:id/verdicts` and announces `verdictResolved`, `breachChanged` and `dayEnded`; the new `verdictFailed` event (with `retryable`) re-enables the buttons or keeps them off after `ALREADY_DECIDED` / `ATTEMPT_OVER`.
+  - `AppWindow` gained `bare`, `Button` gained an `alarm` variant, and `window.gameBus` is exposed in dev builds. Days do not start and emails do not arrive until `feat/day-clock-arrivals`.
 - **Attempts and verdicts API** (roadmap Phase 2, "Attempts and verdicts API"):
   - `backend/src/game/`: `dayRules` (emails, arrival interval and clock per day from [docs/02 §3](docs/02-gameplay.md)) and `scoring` (`judgeVerdict`: +100 plus speed bonus, −25 false alarm, breach damage for a trusted phish; Sign in counts as Safe).
   - `POST /api/game/attempts`: days unlock in order; picks the day's emails at random, half phishing.
