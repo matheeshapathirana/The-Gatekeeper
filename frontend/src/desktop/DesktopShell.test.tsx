@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest';
 import { gameBus } from '@/events/gameBus';
 import type { PublicScenario, VerdictResult } from '@/events/types';
+import { AppWindow } from './AppWindow';
 import { DesktopShell } from './DesktopShell';
 import { formatClock } from './formatClock';
 
@@ -90,5 +91,14 @@ describe('DesktopShell', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Close Rulebook' }));
     expect(screen.queryByText('payflow.com')).toBeNull();
+  });
+});
+
+describe('AppWindow', () => {
+  it('bare has no visible title bar but keeps its accessible name', () => {
+    render(<AppWindow title="Inbox" bare>content</AppWindow>);
+    expect(screen.getByRole('region', { name: 'Inbox' })).toBeTruthy();
+    expect(screen.queryByText('Inbox')).toBeNull();
+    expect(screen.getByText('content')).toBeTruthy();
   });
 });
