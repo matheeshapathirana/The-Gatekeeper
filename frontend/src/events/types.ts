@@ -51,6 +51,8 @@ export type GameEvents = {
   linkHovered: { url: string | null };
   verdictGiven: { scenarioId: string; verdict: Verdict; seconds: number };
   verdictResolved: { scenarioId: string; result: VerdictResult };
+  /** The server call failed. `retryable: false` means the buttons stay disabled. */
+  verdictFailed: { scenarioId: string; message: string; retryable: boolean };
   breachChanged: { breach: number };
   ransomwareTriggered: { incidentId: string };
   ransomwareResolved: { incidentId: string; solved: boolean };
