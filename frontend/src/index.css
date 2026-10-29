@@ -28,6 +28,8 @@
   --muted: #5b5b73;
   --alarm: #ff4d4d;
   --alarm-ink: #c8102e;
+  /* The link button inside an email, drawn in the Inbox frame. */
+  --link-blue: #0b4fd8;
 
   --background: var(--paper);
   --secondary-background: #ffffff;
@@ -53,6 +55,7 @@
   --color-muted: var(--muted);
   --color-alarm: var(--alarm);
   --color-alarm-ink: var(--alarm-ink);
+  --color-link-blue: var(--link-blue);
 
   --color-background: var(--background);
   --color-secondary-background: var(--secondary-background);
