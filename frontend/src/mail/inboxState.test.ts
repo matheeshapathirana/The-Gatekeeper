@@ -50,8 +50,13 @@ describe('inboxReducer', () => {
 
   it('resolved stores the result', () => {
     const result = makeResult({ score: 100 });
-    const state = run([arrive('a'), { type: 'resolved', scenarioId: 'a', result }]);
+    const state = run([arrive('a'), { type: 'verdictGiven', scenarioId: 'a', verdict: 'safe' }, { type: 'resolved', scenarioId: 'a', result }]);
     expect(row(state, 'a').result).toBe(result);
+  });
+
+  it('resolved is ignored while the row has no verdict', () => {
+    const before = run([arrive('a')]);
+    expect(inboxReducer(before, { type: 'resolved', scenarioId: 'a', result: makeResult() })).toEqual(before);
   });
 
   it('resolved for an unknown id changes nothing', () => {

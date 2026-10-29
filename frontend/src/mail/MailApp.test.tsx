@@ -67,6 +67,60 @@ describe('MailApp', () => {
     expect(screen.getByText('Reported')).toBeTruthy();
   });
 
+  it('NEXT EMAIL returns focus to the selected email', async () => {
+    fetchMock.mockResolvedValue(reply(phishingResult));
+    render(<MailApp />);
+    startDay();
+    arrive('a');
+    fireEvent.click(row('a'));
+    fireEvent.click(screen.getByRole('button', { name: 'REPORT PHISH' }));
+    await screen.findByRole('dialog');
+
+    fireEvent.click(screen.getByRole('button', { name: 'NEXT EMAIL' }));
+
+    expect(document.activeElement).toBe(row('a'));
+  });
+
+  it('keeps the inbox and reading pane inert while the card is open', async () => {
+    fetchMock.mockResolvedValue(reply(phishingResult));
+    render(<MailApp />);
+    startDay();
+    arrive('a');
+    fireEvent.click(row('a'));
+    expect(row('a').closest('[inert]')).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'REPORT PHISH' }));
+    await screen.findByRole('dialog');
+    expect(row('a').closest('[inert]')).not.toBeNull();
+    expect(screen.getByRole('button', { name: 'SAFE' }).closest('[inert]')).not.toBeNull();
+    expect(screen.getByRole('button', { name: 'NEXT EMAIL' }).closest('[inert]')).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'NEXT EMAIL' }));
+    expect(row('a').closest('[inert]')).toBeNull();
+  });
+
+  it('a result that arrives after a new day does not attach to a new email', async () => {
+    let reply_!: (response: Response) => void;
+    fetchMock.mockReturnValue(new Promise<Response>((resolve) => (reply_ = resolve)));
+    render(<MailApp />);
+    startDay('a1');
+    arrive('a');
+    fireEvent.click(row('a'));
+    fireEvent.click(screen.getByRole('button', { name: 'REPORT PHISH' }));
+
+    startDay('a2');
+    arrive('a');
+    fireEvent.click(row('a'));
+    await act(async () => {
+      reply_(reply(phishingResult));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    fetchMock.mockReturnValue(new Promise(() => {}));
+    fireEvent.click(screen.getByRole('button', { name: 'SAFE' }));
+
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
   it('sends one verdict however fast the buttons are clicked', () => {
     fetchMock.mockReturnValue(new Promise(() => {}));
     render(<MailApp />);

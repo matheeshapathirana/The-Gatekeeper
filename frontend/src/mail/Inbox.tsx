@@ -1,5 +1,6 @@
 import readSpacer from '@/assets/mail/read-spacer.svg';
 import unreadDot from '@/assets/mail/unread-dot.svg';
+import type { Ref } from 'react';
 import { cn } from '@/lib/utils';
 import type { InboxRow } from './inboxState';
 
@@ -8,6 +9,7 @@ export interface InboxProps {
   selectedId: string | null;
   unread: number;
   onSelect: (scenarioId: string) => void;
+  ref?: Ref<HTMLElement>;
 }
 
 const decisions = {
@@ -17,9 +19,9 @@ const decisions = {
 } as const;
 
 /** Emails in arrival order. Unread rows carry a dot; decided rows show an icon and a word. */
-export function Inbox({ rows, selectedId, unread, onSelect }: InboxProps) {
+export function Inbox({ rows, selectedId, unread, onSelect, ref }: InboxProps) {
   return (
-    <aside aria-label="Inbox" className="flex w-[420px] shrink-0 flex-col gap-2 overflow-y-auto border-r-3 border-ink px-5 pb-5 pt-6">
+    <aside ref={ref} aria-label="Inbox" className="flex w-[420px] shrink-0 flex-col gap-2 overflow-y-auto border-r-3 border-ink px-5 pb-5 pt-6">
       <div className="flex items-center gap-2.5 px-1 pb-2">
         <h2 className="font-display text-[28px] leading-none text-ink">INBOX</h2>
         <span className="rounded-full bg-ink px-2.5 py-0.5 text-[14px] font-extrabold text-white">{unread}</span>
