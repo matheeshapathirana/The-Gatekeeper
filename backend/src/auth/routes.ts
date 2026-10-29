@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { Router } from 'express';
 import type { AppDeps } from '../app.js';
+import { isRecordNotFound, isUniqueViolation } from '../db/errors.js';
 import { AppError } from '../errors.js';
 import { parseBody } from '../validate.js';
 import { SESSION_COOKIE, sessionCookieOptions, signSession } from './jwt.js';
@@ -18,15 +19,6 @@ import { burnPasswordCheck, hashPassword, verifyPassword } from './passwords.js'
 import { toPublicUser } from './publicUser.js';
 import { authedUser, createRequireAuth } from './requireAuth.js';
 import { loginSchema, registerSchema, resendSchema, verifySchema } from './schemas.js';
-
-function prismaErrorCode(error: unknown): unknown {
-  return typeof error === 'object' && error !== null && 'code' in error ? error.code : undefined;
-}
-
-// Prisma reports a violated unique index as P2002.
-const isUniqueViolation = (error: unknown) => prismaErrorCode(error) === 'P2002';
-// ...and an update that matched no row as P2025.
-const isRecordNotFound = (error: unknown) => prismaErrorCode(error) === 'P2025';
 
 const invalidCredentials = () =>
   new AppError(401, 'INVALID_CREDENTIALS', 'Email or password is incorrect.');
