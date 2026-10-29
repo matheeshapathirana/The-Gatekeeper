@@ -4,6 +4,7 @@ import type { Config } from './config.js';
 import type { DbClient } from './db/client.js';
 import { createAuthRouter } from './auth/routes.js';
 import { errorHandler, notFoundHandler } from './errors.js';
+import { createGameRouter } from './game/routes.js';
 import type { EmailSender } from './integrations/emailSender.js';
 
 export interface AppDeps {
@@ -33,6 +34,7 @@ export function createApp(deps: AppDeps) {
   });
 
   app.use('/api/auth', createAuthRouter(deps));
+  app.use('/api/game', createGameRouter(deps));
 
   app.use('/api', notFoundHandler);
   app.use(errorHandler);
