@@ -130,6 +130,32 @@ describe('useVerdictSender', () => {
     ]);
   });
 
+  it('drops a reply that arrives after a new dayStarted', async () => {
+    let reply!: (response: Response) => void;
+    fetchMock.mockReturnValue(new Promise<Response>((resolve) => (reply = resolve)));
+    renderHook(() => useVerdictSender());
+    startDay('a1');
+    decide();
+    startDay('a2');
+    reply(json(makeResult({ score: 999, breach: 80, dayFailed: true })));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(log).toEqual([]);
+  });
+
+  it('drops a failure that arrives after a new dayStarted', async () => {
+    let fail!: (error: Error) => void;
+    fetchMock.mockReturnValue(new Promise<Response>((_, reject) => (fail = reject)));
+    renderHook(() => useVerdictSender());
+    startDay('a1');
+    decide();
+    startDay('a2');
+    fail(new TypeError('Failed to fetch'));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(log).toEqual([]);
+  });
+
   it('a new dayStarted replaces the attempt id', async () => {
     fetchMock.mockResolvedValue(json(makeResult()));
     renderHook(() => useVerdictSender());

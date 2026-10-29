@@ -52,7 +52,8 @@ export function inboxReducer(state: InboxState, action: InboxAction): InboxState
     case 'verdictGiven':
       return updateRow(state, action.scenarioId, (row) => ({ ...row, verdict: action.verdict, error: null }));
     case 'resolved':
-      return updateRow(state, action.scenarioId, (row) => ({ ...row, result: action.result }));
+      // A result only belongs to a decision this inbox has seen the player make.
+      return updateRow(state, action.scenarioId, (row) => (row.verdict === null ? row : { ...row, result: action.result }));
     case 'failed':
       return updateRow(state, action.scenarioId, (row) => ({
         ...row,

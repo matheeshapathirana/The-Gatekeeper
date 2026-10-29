@@ -24,12 +24,18 @@ export function useVerdictSender(): void {
       return;
     }
 
+    // A reply for a day that has since been replaced must not touch the new day's HUD or inbox.
+    const sentFor = attemptId.current;
+    const stale = () => attemptId.current !== sentFor;
+
     try {
-      const result = await postVerdict(attemptId.current, { scenarioId, verdict, seconds });
+      const result = await postVerdict(sentFor, { scenarioId, verdict, seconds });
+      if (stale()) return;
       gameBus.emit('verdictResolved', { scenarioId, result });
       gameBus.emit('breachChanged', { breach: result.breach });
       if (result.dayFailed) gameBus.emit('dayEnded', { reason: 'breach' });
     } catch (error) {
+      if (stale()) return;
       if (!(error instanceof ApiError)) {
         fail('Something went wrong. Please try again.', true);
         return;
