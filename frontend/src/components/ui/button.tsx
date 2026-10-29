@@ -16,6 +16,8 @@ const buttonVariants = cva(
           'bg-secondary-background text-foreground shadow-shadow hover:translate-x-boxShadowX hover:translate-y-boxShadowY hover:shadow-none',
         mint:
           'bg-mint text-ink shadow-shadow hover:translate-x-boxShadowX hover:translate-y-boxShadowY hover:shadow-none',
+        alarm:
+          'bg-alarm text-ink shadow-shadow hover:translate-x-boxShadowX hover:translate-y-boxShadowY hover:shadow-none',
       },
       size: {
         // The Register frame's button is 4px shorter: pass className="h-[60px]" there.
