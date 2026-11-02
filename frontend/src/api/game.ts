@@ -1,9 +1,43 @@
-import type { Verdict, VerdictResult } from '@/events/types';
+import type { PublicScenario, Verdict, VerdictResult } from '@/events/types';
+import type { DayRule } from '@/game/dayTimer';
 import { request } from './client';
 
 export type VerdictBody = { scenarioId: string; verdict: Verdict; seconds: number };
 
+export type StartedAttempt = DayRule & { attemptId: string; day: number };
+
+export type DaySummary = {
+  status: 'passed' | 'failed';
+  failReason: 'breach' | 'ransomware' | null;
+  score: number;
+  breach: number;
+  correct: number;
+  decided: number;
+  total: number;
+  missed: number;
+};
+
+/** Starts a day and returns its id and rules. */
+export function startAttempt(day: number): Promise<StartedAttempt> {
+  return request<StartedAttempt>('POST', '/api/game/attempts', { day });
+}
+
+/** Fetches the next email of the day, or undefined when none is left. */
+export function fetchNext(attemptId: string): Promise<{ scenario: PublicScenario } | undefined> {
+  return request<{ scenario: PublicScenario } | undefined>('GET', `/api/game/attempts/${attemptId}/next`);
+}
+
 /** Judges one decision on the server and returns the result, red flags and explanation. */
 export function postVerdict(attemptId: string, body: VerdictBody): Promise<VerdictResult> {
   return request<VerdictResult>('POST', `/api/game/attempts/${attemptId}/verdicts`, body);
+}
+
+/** Ends the day and returns its summary. */
+export function finishAttempt(attemptId: string, reason: 'clock' | 'all_decided'): Promise<DaySummary> {
+  return request<DaySummary>('POST', `/api/game/attempts/${attemptId}/finish`, { reason });
+}
+
+/** The highest day the player may start. */
+export function fetchProgress(): Promise<{ unlockedDay: number }> {
+  return request<{ unlockedDay: number }>('GET', '/api/game/progress');
 }
