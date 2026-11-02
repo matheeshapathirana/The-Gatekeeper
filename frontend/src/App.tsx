@@ -11,6 +11,7 @@ import { Badge } from './components/ui/badge';
 import { Button, buttonVariants } from './components/ui/button';
 import { Card } from './components/ui/card';
 import { DesktopShell } from './desktop/DesktopShell';
+import { MailApp } from './mail/MailApp';
 
 type ApiStatus = 'checking' | 'online' | 'offline';
 
@@ -105,7 +106,9 @@ function App() {
         path="/desk"
         element={
           <RequireAuth>
-            <DesktopShell />
+            <DesktopShell>
+              <MailApp />
+            </DesktopShell>
           </RequireAuth>
         }
       />
