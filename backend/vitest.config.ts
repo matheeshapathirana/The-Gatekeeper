@@ -8,4 +8,7 @@ export default defineConfig({
     fileParallelism: false,
     testTimeout: 15000,
   },
+  server: {
+    allowedHosts: ['getakeeper-demo.matheeshapathirana.dev'],
+  },
 });

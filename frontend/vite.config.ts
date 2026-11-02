@@ -13,6 +13,7 @@ export default defineConfig({
   },
   server: {
     port: 5173,
+    allowedHosts: ['getakeeper-demo.matheeshapathirana.dev'],
     strictPort: true,
     proxy: {
       '/api': process.env.API_PROXY_TARGET ?? 'http://localhost:3000',
