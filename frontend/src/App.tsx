@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { Link, Navigate, Route, Routes } from 'react-router';
-import { logoutAll } from './api/auth';
 import { useAuth } from './auth/AuthContext';
 import { CodePage } from './auth/CodePage';
 import { GuestOnly } from './auth/GuestOnly';
@@ -16,7 +15,7 @@ import { DesktopShell } from './desktop/DesktopShell';
 type ApiStatus = 'checking' | 'online' | 'offline';
 
 function Home() {
-  const { user, setUser, logout } = useAuth();
+  const { user, logout } = useAuth();
   const [apiStatus, setApiStatus] = useState<ApiStatus>('checking');
 
   useEffect(() => {
@@ -32,13 +31,13 @@ function Home() {
   }, []);
 
   // Ends every session of this account (the server raises the token version), then this one.
-  async function logoutEverywhere() {
-    try {
-      await logoutAll();
-    } finally {
-      setUser(null);
-    }
-  }
+  // async function logoutEverywhere() {
+  //   try {
+  //     await logoutAll();
+  //   } finally {
+  //     setUser(null);
+  //   }
+  // }
 
   return (
     <AuthLayout>
@@ -55,12 +54,12 @@ function Home() {
           <Link to="/desk" className={buttonVariants({ size: 'sm' })}>
             Open desk
           </Link>
-          <Button size="sm" onClick={() => void logout()}>
+          <Button size="sm" variant="neutral" onClick={() => void logout()}>
             Log out
           </Button>
-          <Button size="sm" variant="neutral" onClick={() => void logoutEverywhere()}>
-            Log out everywhere
-          </Button>
+          {/*<Button size="sm" variant="neutral" onClick={() => void logoutEverywhere()}>*/}
+          {/*  Log out everywhere*/}
+          {/*</Button>*/}
         </div>
       </Card>
     </AuthLayout>
