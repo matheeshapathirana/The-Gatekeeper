@@ -3,10 +3,14 @@ import type { AppDeps } from '../app.js';
 import { authedUser, createRequireAuth } from '../auth/requireAuth.js';
 import { AppError } from '../errors.js';
 import { parseBody } from '../validate.js';
-import { dayRules } from './dayRules.js';
+import { dayRules, type Day } from './dayRules.js';
 import { pickScenarios, toPublicScenario } from './publicScenario.js';
-import { startAttemptSchema, verdictSchema } from './schemas.js';
+import { finishAttemptSchema, startAttemptSchema, verdictSchema } from './schemas.js';
 import { BREACH_LIMIT, judgeVerdict } from './scoring.js';
+import { attemptSummary } from './summary.js';
+
+// A client's clock and ours drift a little, so a day may be finished this long before its time is up.
+const CLOCK_TOLERANCE_MS = 2000;
 
 const attemptOver = () => new AppError(409, 'ATTEMPT_OVER', 'This day has already ended.');
 
@@ -15,14 +19,20 @@ export function createGameRouter(deps: AppDeps): Router {
   const router = Router();
   router.use(createRequireAuth(deps));
 
-  // Every route below acts on an attempt that exists, belongs to the player, and is still being played.
-  async function playingAttempt(req: Request) {
+  // An attempt that exists and belongs to the player, whether or not it is still being played.
+  async function ownedAttempt(req: Request) {
     const user = authedUser(req);
     const attempt = await db.dayAttempt.findUnique({ where: { id: String(req.params.id) } });
     if (!attempt) throw new AppError(404, 'ATTEMPT_NOT_FOUND', 'No such attempt.');
     if (attempt.userId !== user.id) throw new AppError(403, 'NOT_YOUR_ATTEMPT', 'This attempt belongs to another player.');
-    if (attempt.status !== 'playing') throw attemptOver();
     return { user, attempt };
+  }
+
+  // Routes that change a day act on one that is still being played.
+  async function playingAttempt(req: Request) {
+    const owned = await ownedAttempt(req);
+    if (owned.attempt.status !== 'playing') throw attemptOver();
+    return owned;
   }
 
   // The furthest day this player may start: the one after their highest passed day, never past day 5.
@@ -147,6 +157,34 @@ export function createGameRouter(deps: AppDeps): Router {
       explanation: scenario.explanation,
       dayFailed: updated.status === 'failed',
     });
+  });
+
+  router.post('/attempts/:id/finish', async (req, res) => {
+    const { attempt } = await ownedAttempt(req);
+    const { reason } = parseBody(finishAttemptSchema, req.body);
+
+    // A day that has already ended just reports how it went, so a retried request is harmless.
+    if (attempt.status !== 'playing') {
+      res.json(await attemptSummary(db, attempt));
+      return;
+    }
+
+    const { emailCount, clockSeconds } = dayRules[attempt.day as Day];
+    if (reason === 'all_decided') {
+      const decided = await db.verdict.count({ where: { attemptId: attempt.id } });
+      if (decided !== emailCount) throw new AppError(409, 'NOT_ALL_DECIDED', 'Some emails are still waiting for a decision.');
+    } else if (now().getTime() - attempt.startedAt.getTime() < clockSeconds * 1000 - CLOCK_TOLERANCE_MS) {
+      throw new AppError(409, 'TOO_EARLY', 'The day is not over yet.');
+    }
+
+    // Only one of two simultaneous finishes matches a playing row; the other reads the winner's result.
+    const [passed] = await db.dayAttempt.updateManyAndReturn({
+      where: { id: attempt.id, status: 'playing' },
+      data: { status: 'passed', endedAt: now() },
+    });
+    const final = passed ?? (await db.dayAttempt.findUniqueOrThrow({ where: { id: attempt.id } }));
+
+    res.json(await attemptSummary(db, final));
   });
 
   return router;
