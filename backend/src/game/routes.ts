@@ -25,6 +25,17 @@ export function createGameRouter(deps: AppDeps): Router {
     return { user, attempt };
   }
 
+  // The furthest day this player may start: the one after their highest passed day, never past day 5.
+  router.get('/progress', async (req, res) => {
+    const user = authedUser(req);
+    const best = await db.dayAttempt.findFirst({
+      where: { userId: user.id, status: 'passed' },
+      orderBy: { day: 'desc' },
+      select: { day: true },
+    });
+    res.json({ unlockedDay: Math.min(5, (best?.day ?? 0) + 1) });
+  });
+
   router.post('/attempts', async (req, res) => {
     const user = authedUser(req);
     const { day } = parseBody(startAttemptSchema, req.body);
