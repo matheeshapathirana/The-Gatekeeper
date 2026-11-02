@@ -10,3 +10,8 @@ export const verdictSchema = z.object({
   // Seconds from opening the email to deciding; a day never lasts longer than an hour.
   seconds: z.number().min(0).max(3600),
 });
+
+// 'breach' is never accepted here: only the server ends a day that way, from a verdict.
+export const finishAttemptSchema = z.object({
+  reason: z.enum(['clock', 'all_decided']),
+});
