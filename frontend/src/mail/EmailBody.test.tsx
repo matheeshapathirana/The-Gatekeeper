@@ -1,0 +1,80 @@
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { gameBus } from '@/events/gameBus';
+import type { GameEvents } from '@/events/types';
+import { EmailBody } from './EmailBody';
+import { makeScenario } from './testFixtures';
+
+let hovered: GameEvents['linkHovered'][];
+let off: () => void;
+
+beforeEach(() => {
+  hovered = [];
+  off = gameBus.on('linkHovered', (payload) => hovered.push(payload));
+});
+
+afterEach(() => {
+  off();
+  cleanup();
+});
+
+const REAL_URL = 'https://payflow-verify.net/login';
+const link = (id: string, text = 'Review activity') => ({ id, text, href: REAL_URL, page: null });
+
+describe('EmailBody', () => {
+  it('renders a link alone on its line as a CTA', () => {
+    render(<EmailBody scenario={makeScenario({ body: 'Hi\n\n{{link:renew}}\n\nBye', links: [link('renew')] })} />);
+    expect(screen.getByRole('link', { name: 'Review activity' }).dataset.variant).toBe('cta');
+  });
+
+  it('renders an inline link as underlined text', () => {
+    render(<EmailBody scenario={makeScenario({ body: 'Click {{link:a}} now', links: [link('a', 'here')] })} />);
+    expect(screen.getByRole('link', { name: 'here' }).dataset.variant).toBe('inline');
+    expect(screen.getByText(/Click/)).toBeTruthy();
+    expect(screen.getByText(/now/)).toBeTruthy();
+  });
+
+  it('never uses the real href', () => {
+    render(<EmailBody scenario={makeScenario({ body: '{{link:a}}', links: [link('a')] })} />);
+    expect(screen.getByRole('link').getAttribute('href')).toBe('#');
+  });
+
+  it('hover and focus emit the real URL, leave and blur emit null', () => {
+    render(<EmailBody scenario={makeScenario({ body: '{{link:a}}', links: [link('a')] })} />);
+    const anchor = screen.getByRole('link');
+
+    fireEvent.mouseEnter(anchor);
+    fireEvent.mouseLeave(anchor);
+    fireEvent.focus(anchor);
+    fireEvent.blur(anchor);
+
+    expect(hovered).toEqual([{ url: REAL_URL }, { url: null }, { url: REAL_URL }, { url: null }]);
+  });
+
+  it('click and auxclick are default-prevented', () => {
+    render(<EmailBody scenario={makeScenario({ body: '{{link:a}}', links: [link('a')] })} />);
+    const anchor = screen.getByRole('link');
+    expect(fireEvent.click(anchor)).toBe(false);
+    // A middle-click arrives as `auxclick`; Testing Library has no helper for it.
+    expect(fireEvent(anchor, new MouseEvent('auxclick', { bubbles: true, cancelable: true, button: 1 }))).toBe(false);
+  });
+
+  it('renders HTML in the body as text', () => {
+    const { container } = render(<EmailBody scenario={makeScenario({ body: '<img src=x onerror=alert(1)>' })} />);
+    expect(container.querySelector('img')).toBeNull();
+    expect(screen.getByText('<img src=x onerror=alert(1)>')).toBeTruthy();
+  });
+
+  it('leaves an unknown placeholder as text and skips unreferenced links', () => {
+    render(<EmailBody scenario={makeScenario({ body: 'See {{link:zzz}} here', links: [link('unused')] })} />);
+    expect(screen.getByText('See {{link:zzz}} here')).toBeTruthy();
+    expect(screen.queryByRole('link')).toBeNull();
+  });
+
+  it('shows the attachment as an inert chip', () => {
+    render(<EmailBody scenario={makeScenario({ attachment: { name: 'statement.pdf', sizeKb: 120 } })} />);
+    expect(screen.getByText(/statement\.pdf/)).toBeTruthy();
+    expect(screen.queryByRole('button')).toBeNull();
+    expect(screen.queryByRole('link')).toBeNull();
+  });
+});
