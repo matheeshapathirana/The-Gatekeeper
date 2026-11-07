@@ -72,11 +72,11 @@ export function DayStartScreen({ starting, error, onStart }: DayStartScreenProps
                   starting && !locked && 'opacity-60',
                 )}
               >
-                <span className="font-display text-[28px] leading-none">Day {day}</span>
+                <span className="font-display text-[28px] leading-none uppercase">Day {day}</span>
                 <span className="text-[16px] font-bold">{topic}</span>
                 <span
                   className={cn(
-                    'mt-auto rounded-full px-3 py-1 text-[12px] font-extrabold tracking-[0.08em]',
+                    'mt-auto whitespace-nowrap rounded-full px-3 py-1 text-[12px] font-extrabold tracking-[0.08em]',
                     locked && 'bg-letter-edge text-muted',
                     next && !locked && 'bg-royal text-white',
                     !next && !locked && 'bg-mint text-ink',

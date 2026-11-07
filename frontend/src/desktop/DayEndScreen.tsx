@@ -75,7 +75,7 @@ export function DayEndScreen({ day, summary, error, onRetryFinish, onReplay, onN
   const reason = summary.failReason ? FAIL_REASONS[summary.failReason] : null;
 
   return (
-    <DayDialog ref={card} labelledBy={headingId} className="max-w-[640px]">
+    <DayDialog ref={card} labelledBy={headingId} className="max-w-[720px]">
       <span
         className={cn(
           'flex w-fit items-center gap-2 rounded-full border-2 border-ink px-3.5 py-1.5 text-[14px] font-extrabold tracking-[0.06em] text-ink',
@@ -107,14 +107,17 @@ export function DayEndScreen({ day, summary, error, onRetryFinish, onReplay, onN
         <Stat testId="missed" label="MISSED" value={String(summary.missed)} />
       </div>
 
-      <div className="flex flex-col gap-4 sm:flex-row">
+      {/* The main action gets its own row; three labels this size do not fit side by side. */}
+      <div className="flex flex-col gap-4">
         {hasNext && <Button onClick={onNextDay}>START DAY {day + 1}</Button>}
-        <Button variant={hasNext ? 'neutral' : 'default'} onClick={onReplay}>
-          RETRY DAY {day}
-        </Button>
-        <Button variant="neutral" onClick={onBack}>
-          BACK TO OFFICE
-        </Button>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Button variant={hasNext ? 'neutral' : 'default'} onClick={onReplay}>
+            RETRY DAY {day}
+          </Button>
+          <Button variant="neutral" onClick={onBack}>
+            BACK TO OFFICE
+          </Button>
+        </div>
       </div>
     </DayDialog>
   );
