@@ -39,6 +39,7 @@ Requires **Node.js 24** or later (npm comes with it).
 npm install                                   # installs both workspaces and generates Prisma Client
 cp backend/.env.example backend/.env          # local settings: database URLs and a random 32+ char JWT_SECRET
 npm run db:deploy -w backend                  # creates the tables in the DATABASE_URL database from the migrations
+npm run db:seed -w backend                    # loads the scenario emails; without it every day answers DAY_NOT_READY
 npm run dev                                   # backend on :3000, frontend on :5173
 ```
 
@@ -53,6 +54,7 @@ Open <http://localhost:5173>. The page shows **API status: online** when the fro
 | `npm run build` | Builds `frontend/dist` and `backend/dist` |
 | `npm start` | Runs the built backend |
 | `npm run db:migrate -- --name <change>` | After editing `backend/prisma/schema.prisma`: creates and applies a migration, regenerates Prisma Client |
+| `npm run db:seed -w backend` | Validates `backend/src/scenarios/day*.json` and upserts them; run again after editing a scenario |
 | `npm run db:studio` | Opens Prisma Studio to browse the local database |
 | `npm install <pkg> -w frontend` | Adds a dependency to one workspace (`-w backend` for the other) |
 
