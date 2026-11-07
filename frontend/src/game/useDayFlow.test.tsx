@@ -205,9 +205,8 @@ describe('useDayFlow', () => {
     const { result } = await setupPlaying();
     const reply = deferred<DaySummary>();
     finishMock.mockReturnValueOnce(reply.promise);
-    // Neither an open feedback card nor a verdict in flight holds a clock end back.
+    // An open feedback card does not hold a clock end back.
     decide('s1');
-    emit('verdictGiven', { scenarioId: 's2', verdict: 'report', seconds: 4 });
 
     emit('dayEnded', { reason: 'clock' });
 
@@ -221,6 +220,37 @@ describe('useDayFlow', () => {
     expect(result.current.summary).toEqual(summary);
     expect(result.current.finishError).toBeNull();
   });
+
+  it.each(['verdictResolved', 'verdictFailed'] as const)(
+    'clock end shows the end screen at once but finishes after the pending verdict settles (%s)',
+    async (settled) => {
+      const { result } = await setupPlaying();
+      emit('verdictGiven', { scenarioId: 's1', verdict: 'report', seconds: 4 });
+
+      emit('dayEnded', { reason: 'clock' });
+      await flush();
+
+      expect(result.current.phase).toBe('ended');
+      expect(result.current.summary).toBeNull();
+      expect(finishMock).not.toHaveBeenCalled();
+
+      if (settled === 'verdictResolved') {
+        emit('verdictResolved', { scenarioId: 's1', result: makeResult() });
+      } else {
+        emit('verdictFailed', { scenarioId: 's1', message: 'nope', retryable: false });
+      }
+      await flush();
+
+      expect(finishMock).toHaveBeenCalledExactlyOnceWith('a1', 'clock');
+      expect(result.current.summary).toEqual(summary);
+
+      // A late event after the finish does not send it again.
+      emit('verdictFailed', { scenarioId: 's1', message: 'late', retryable: false });
+      emit('feedbackClosed', { scenarioId: 's1' });
+      await flush();
+      expect(finishMock).toHaveBeenCalledTimes(1);
+    },
+  );
 
   it('waits for a pending verdict before finishing', async () => {
     const { result } = await setupPlaying();
@@ -448,6 +478,41 @@ describe('useDayFlow', () => {
     expect(result.current.phase).toBe('idle');
     expect(result.current.summary).toBeNull();
     expect(result.current.finishError).toBeNull();
+  });
+
+  it('backToOffice does nothing while a day is starting, playing or ending', async () => {
+    const reply = deferred<StartedAttempt>();
+    startMock.mockReturnValueOnce(reply.promise);
+    const { result } = renderHook(() => useDayFlow());
+    let starting!: Promise<void>;
+    act(() => {
+      starting = result.current.start(1);
+    });
+
+    act(() => result.current.backToOffice());
+    expect(result.current.phase).toBe('starting');
+
+    await act(async () => {
+      reply.resolve(attempt('a1', 1));
+      await starting;
+    });
+    expect(result.current.phase).toBe('playing');
+    expect(started).toEqual([{ attemptId: 'a1', day: 1, clockSeconds: rule.clockSeconds }]);
+
+    act(() => result.current.backToOffice());
+    expect(result.current.phase).toBe('playing');
+    expect(result.current.attemptId).toBe('a1');
+
+    emit('verdictGiven', { scenarioId: 's1', verdict: 'safe', seconds: 2 });
+    emit('dayEnded', { reason: 'breach' });
+    act(() => result.current.backToOffice());
+    expect(result.current.phase).toBe('ending');
+
+    // The day still finishes for the same attempt.
+    emit('verdictFailed', { scenarioId: 's1', message: 'nope', retryable: false });
+    await flush();
+    expect(finishMock).toHaveBeenCalledExactlyOnceWith('a1', 'all_decided');
+    expect(result.current.phase).toBe('ended');
   });
 
   it('ignores a finish reply that lands after backToOffice', async () => {
