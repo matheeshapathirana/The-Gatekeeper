@@ -5,7 +5,7 @@ import { StatusBar } from './StatusBar';
 import { unreadCount, useHudState } from './useHudState';
 
 export interface DesktopShellProps {
-  /** Seconds left on the day clock. Owned by the day clock (feat/day-clock-arrivals); defaults to the day's full length. */
+  /** Seconds left on the day clock; defaults to the day's full length. */
   secondsLeft?: number;
   /** The app windows (Inbox, Browser, ...). */
   children?: ReactNode;

@@ -163,6 +163,60 @@ describe('MailApp', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
+  it('closing the feedback card emits feedbackClosed with the scenario id', async () => {
+    fetchMock.mockResolvedValue(reply(phishingResult));
+    const closed: GameEvents['feedbackClosed'][] = [];
+    const off = gameBus.on('feedbackClosed', (payload) => closed.push(payload));
+    render(<MailApp />);
+    startDay();
+    arrive('a');
+    arrive('b');
+    fireEvent.click(row('b'));
+    fireEvent.click(screen.getByRole('button', { name: 'REPORT PHISH' }));
+    await screen.findByRole('dialog');
+    expect(closed).toEqual([]);
+
+    fireEvent.click(screen.getByRole('button', { name: 'NEXT EMAIL' }));
+    off();
+
+    expect(closed).toEqual([{ scenarioId: 'b' }]);
+  });
+
+  it('S decides the open email, and Esc closes the card with feedbackClosed', async () => {
+    fetchMock.mockResolvedValue(reply(phishingResult));
+    const closed: GameEvents['feedbackClosed'][] = [];
+    const off = gameBus.on('feedbackClosed', (payload) => closed.push(payload));
+    render(<MailApp />);
+    startDay();
+    arrive('a');
+    arrive('b');
+
+    fireEvent.keyDown(window, { key: 'j' });
+    expect(screen.getByRole('heading', { name: 'Subject a' })).toBeTruthy();
+    fireEvent.keyDown(window, { key: 'j' });
+    expect(screen.getByRole('heading', { name: 'Subject b' })).toBeTruthy();
+
+    fireEvent.keyDown(window, { key: 's' });
+    expect(fetchMock).toHaveBeenCalledOnce();
+    expect(await screen.findByRole('dialog')).toBeTruthy();
+
+    fireEvent.keyDown(window, { key: 'Escape' });
+    off();
+
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(closed).toEqual([{ scenarioId: 'b' }]);
+  });
+
+  it('shortcutsEnabled={false} turns the keys off', () => {
+    render(<MailApp shortcutsEnabled={false} />);
+    startDay();
+    arrive('a');
+
+    fireEvent.keyDown(window, { key: 'j' });
+
+    expect(screen.queryByRole('heading', { name: 'Subject a' })).toBeNull();
+  });
+
   it('a new dayStarted clears the inbox and closes the feedback card', async () => {
     fetchMock.mockResolvedValue(reply(phishingResult));
     render(<MailApp />);

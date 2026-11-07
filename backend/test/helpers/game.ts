@@ -38,6 +38,10 @@ export function giveVerdict(ctx: TestContext, cookie: string, attemptId: string,
   return request(ctx.app).post(`/api/game/attempts/${attemptId}/verdicts`).set('Cookie', cookie).send(body);
 }
 
+export function finishAttempt(ctx: TestContext, cookie: string, attemptId: string, body: object) {
+  return request(ctx.app).post(`/api/game/attempts/${attemptId}/finish`).set('Cookie', cookie).send(body);
+}
+
 // The answer for a scenario, read from the bank the way the server would.
 export const answerOf = (scenarioId: string) => {
   const scenario = bank.find((s) => s.id === scenarioId);
