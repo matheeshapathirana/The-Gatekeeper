@@ -1,0 +1,53 @@
+import { useArrivals } from '@/game/useArrivals';
+import { useDayClock } from '@/game/useDayClock';
+import { useDayFlow } from '@/game/useDayFlow';
+import { MailApp } from '@/mail/MailApp';
+import { DayEndScreen } from './DayEndScreen';
+import { DayStartScreen } from './DayStartScreen';
+import { DesktopShell } from './DesktopShell';
+
+/**
+ * The playable desk: picks a day, runs its clock and arrivals, and shows the end screen.
+ * The desk itself stays mounted across days, so each new `dayStarted` resets it in place.
+ */
+export function DeskPage() {
+  const flow = useDayFlow();
+  const playing = flow.phase === 'playing';
+  const clock = useDayClock(flow.rule, playing);
+  useArrivals({ attemptId: flow.attemptId, rule: flow.rule, activeMs: clock.activeMs, running: playing });
+
+  const showStart = flow.phase === 'idle' || flow.phase === 'starting';
+  const showEnd = flow.phase === 'ended' && flow.day !== null;
+  const day = flow.day ?? 1;
+
+  return (
+    <>
+      {/* Behind an overlay the desk takes no focus, clicks or keys. */}
+      <div inert={showStart || showEnd} className="contents">
+        <DesktopShell secondsLeft={flow.rule ? clock.secondsLeft : undefined}>
+          {/* While `ending`, the last feedback card is still open and Esc must be able to close it. */}
+          <MailApp shortcutsEnabled={playing || flow.phase === 'ending'} />
+        </DesktopShell>
+      </div>
+
+      {showStart && (
+        <DayStartScreen
+          starting={flow.phase === 'starting'}
+          error={flow.startError}
+          onStart={(picked) => void flow.start(picked)}
+        />
+      )}
+      {showEnd && (
+        <DayEndScreen
+          day={day}
+          summary={flow.summary}
+          error={flow.finishError}
+          onRetryFinish={flow.retryFinish}
+          onReplay={() => void flow.start(day)}
+          onNextDay={() => void flow.start(day + 1)}
+          onBack={flow.backToOffice}
+        />
+      )}
+    </>
+  );
+}

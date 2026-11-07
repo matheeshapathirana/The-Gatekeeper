@@ -6,12 +6,20 @@ All notable changes to The Gatekeeper are recorded here. The format follows [Kee
 
 ### Added
 
+- **Day flow** (roadmap Phase 2, "Day flow"): Days 1 to 3 are playable end to end on `/desk`.
+  - `GET /api/game/progress` returns the highest day the player may start (one past their best passed day). `POST /api/game/attempts/:id/finish` (`clock` or `all_decided`) checks the clock really ran out (`409 TOO_EARLY`) or every email was decided (`409 NOT_ALL_DECIDED`), closes the attempt as passed, and returns its summary: score, Breach, correct, decided, total and missed. A finished attempt returns its summary unchanged.
+  - `useDayClock`: a pausable clock that counts only time while the tab is visible (`visibilitychange`) and emits `dayEnded` with reason `clock`. Each tick adds at most 5 s.
+  - `useArrivals`: the first email at once, then one per `arrivalSeconds`, fetched from `/next` only when due, with one request in flight; network errors and 5xx retry, a 4xx or 204 stops the arrivals.
+  - `useDayFlow`: starts the attempt, emits `all_decided` after the last verdict, waits for verdicts in flight and (for `breach` and `all_decided`) for the last feedback card before calling `finish`, and ignores replies that belong to an earlier day.
+  - Shortcuts: J / K move through the inbox, S / R decide the open email, Esc closes the feedback card. They are ignored on auto-repeat, in inputs, with Ctrl/Alt/Meta, and (except Esc) while the card is open. Buttons and keys share `mail/decide.ts`.
+  - `DayStartScreen` (the five days, open up to the player's progress) and `DayEndScreen` (passed or failed with the reason, score, correct of decided, missed; next day, retry and back to office; a retry when the result cannot be saved), on a shared modal `DayDialog`.
+  - `DeskPage` wires it together on `/desk` and keeps the inbox mounted across days; the new `feedbackClosed` event tells the day flow the player has read the last card.
 - **Email app** (roadmap Phase 2, "Email app"):
   - `frontend/src/mail/`: `MailApp` on the `/desk` desktop with the `Inbox` (arrival order, unread dot, decided icon and word), the `ReadingPane`, and the `FeedbackCard` shown after each decision.
   - The sender name expands to the real address on click (`senderInspected`); links render as `href="#"` and report their real URL through `linkHovered`, so hovering shows it in the status bar and a middle-click cannot leave the game. The attachment is an inert chip until Phase 3.
-  - SAFE and REPORT PHISH emit `verdictGiven` with the seconds since opening (kept within the server's 0�3600 range). The feedback card shows NICE CATCH!, ALL CLEAR!, FALSE ALARM or YOU GOT PHISHED with the server's red flags and explanation.
+  - SAFE and REPORT PHISH emit `verdictGiven` with the seconds since opening (kept within the server's 0–3600 range). The feedback card shows NICE CATCH!, ALL CLEAR!, FALSE ALARM or YOU GOT PHISHED with the server's red flags and explanation.
   - `useVerdictSender` calls `POST /api/game/attempts/:id/verdicts` and announces `verdictResolved`, `breachChanged` and `dayEnded`; the new `verdictFailed` event (with `retryable`) re-enables the buttons or keeps them off after `ALREADY_DECIDED` / `ATTEMPT_OVER`.
-  - `AppWindow` gained `bare`, `Button` gained an `alarm` variant, and `window.gameBus` is exposed in dev builds. Days do not start and emails do not arrive until `feat/day-clock-arrivals`.
+  - `AppWindow` gained `bare`, `Button` gained an `alarm` variant, and `window.gameBus` is exposed in dev builds.
 - **Attempts and verdicts API** (roadmap Phase 2, "Attempts and verdicts API"):
   - `backend/src/game/`: `dayRules` (emails, arrival interval and clock per day from [docs/02 §3](docs/02-gameplay.md)) and `scoring` (`judgeVerdict`: +100 plus speed bonus, −25 false alarm, breach damage for a trusted phish; Sign in counts as Safe).
   - `POST /api/game/attempts`: days unlock in order; picks the day's emails at random, half phishing.
