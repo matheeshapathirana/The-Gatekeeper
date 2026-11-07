@@ -1,0 +1,56 @@
+import { useCallback, useEffect, useRef, type ReactNode, type Ref } from 'react';
+import { cn } from '@/lib/utils';
+
+export interface DayDialogProps {
+  labelledBy: string;
+  className?: string;
+  ref?: Ref<HTMLDivElement>;
+  children: ReactNode;
+}
+
+/**
+ * The full-screen frame of the start and end screens: the office wall with one paper card on it.
+ * It is modal: focus starts on the card (the screen then moves it to its first button, if it can)
+ * and goes back to where it was when it closes.
+ */
+export function DayDialog({ labelledBy, className, ref, children }: DayDialogProps) {
+  const card = useRef<HTMLDivElement | null>(null);
+
+  const setCard = useCallback(
+    (node: HTMLDivElement | null) => {
+      card.current = node;
+      if (typeof ref === 'function') ref(node);
+      else if (ref) ref.current = node;
+    },
+    [ref],
+  );
+
+  useEffect(() => {
+    // This effect runs before the screen's own (a child's effects run first), so focus is still outside.
+    const previous = document.activeElement;
+    card.current?.focus();
+    return () => {
+      if (previous instanceof HTMLElement && previous.isConnected) previous.focus();
+    };
+  }, []);
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={labelledBy}
+      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-wall p-4"
+    >
+      <div
+        ref={setCard}
+        tabIndex={-1}
+        className={cn(
+          'flex max-h-[calc(100dvh-2rem)] w-full flex-col gap-[22px] overflow-y-auto rounded-[24px] border-3 border-ink bg-paper px-6 py-9 shadow-[10px_10px_0_0_var(--ink)] outline-none sm:px-11 sm:py-10',
+          className,
+        )}
+      >
+        {children}
+      </div>
+    </div>
+  );
+}
