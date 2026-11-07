@@ -96,6 +96,9 @@ export function useDayFlow(): DayFlow {
   const lastResolved = useRef<string | null>(null);
   const endReason = useRef<DayEndReason | null>(null);
   const finishing = useRef<string | null>(null);
+  // The end screen shows, but `finish` waits for the verdicts still in flight.
+  const finishWaiting = useRef(false);
+  const startSeq = useRef(0);
   const failedFinish = useRef(false);
   const mounted = useRef(true);
 
@@ -132,12 +135,20 @@ export function useDayFlow(): DayFlow {
     );
   }, []);
 
-  const showEndScreen = () => {
+  // A verdict still in flight would be rejected as ATTEMPT_OVER, so `finish` waits for it, for every end reason.
+  const finishWhenSettled = () => {
     const id = attemptId.current;
-    if (!id) return;
+    if (!finishWaiting.current || !id || pending.current.size > 0) return;
+    finishWaiting.current = false;
+    finish(id);
+  };
+
+  const showEndScreen = () => {
+    if (!attemptId.current) return;
     goTo('ended');
     dispatch({ type: 'ended' });
-    finish(id);
+    finishWaiting.current = true;
+    finishWhenSettled();
   };
 
   // While `ending`: the day finishes once no verdict is in flight and the card of the last one is closed.
@@ -159,11 +170,13 @@ export function useDayFlow(): DayFlow {
       gameBus.emit('dayEnded', { reason: 'all_decided' });
     }
     finishIfReady();
+    finishWhenSettled();
   });
 
   useGameEvent('verdictFailed', ({ scenarioId }) => {
     pending.current.delete(scenarioId);
     finishIfReady();
+    finishWhenSettled();
   });
 
   useGameEvent('feedbackClosed', ({ scenarioId }) => {
@@ -187,16 +200,20 @@ export function useDayFlow(): DayFlow {
     // A double click must not create two attempts.
     if (phase.current === 'starting' || phase.current === 'playing' || phase.current === 'ending') return;
     goTo('starting');
+    const seq = ++startSeq.current;
+    // Only the reply to the latest start, while still starting, may move the day on.
+    const current = () => mounted.current && startSeq.current === seq && phase.current === 'starting';
     // The old day's late replies no longer belong to anything.
     attemptId.current = null;
     finishing.current = null;
+    finishWaiting.current = false;
     failedFinish.current = false;
     dispatch({ type: 'starting' });
 
     try {
       const started = await startAttempt(day);
       const { attemptId: id, day: startedDay, emailCount: count, arrivalSeconds, clockSeconds } = started;
-      if (!mounted.current) return;
+      if (!current()) return;
       attemptId.current = id;
       emailCount.current = count;
       pending.current = new Set();
@@ -214,7 +231,7 @@ export function useDayFlow(): DayFlow {
       });
       gameBus.emit('dayStarted', { attemptId: id, day: startedDay, clockSeconds });
     } catch (error) {
-      if (!mounted.current) return;
+      if (!current()) return;
       goTo('idle');
       dispatch({ type: 'startFailed', message: messageOf(error) });
     }
@@ -225,10 +242,14 @@ export function useDayFlow(): DayFlow {
     if (phase.current === 'ended' && id && failedFinish.current) finish(id);
   }, [finish]);
 
+  // Only the end screen leads back to the office; a day being started or played is not dropped.
   const backToOffice = useCallback(() => {
+    if (phase.current !== 'ended') return;
     goTo('idle');
+    startSeq.current += 1;
     attemptId.current = null;
     finishing.current = null;
+    finishWaiting.current = false;
     failedFinish.current = false;
     dispatch({ type: 'reset' });
   }, []);
