@@ -1,15 +1,20 @@
 import { useRef, useState } from 'react';
 import { AppWindow } from '@/desktop/AppWindow';
+import { gameBus } from '@/events/gameBus';
 import { useGameEvent } from '@/events/useGameEvent';
 import { useVerdictSender } from '@/game/useVerdictSender';
 import { FeedbackCard } from './FeedbackCard';
 import { Inbox } from './Inbox';
 import { unreadCount } from './inboxState';
 import { ReadingPane } from './ReadingPane';
+import { useDeskShortcuts } from './useDeskShortcuts';
 import { useInbox } from './useInbox';
 
-/** The Inbox window: the email list, the reading pane and, after each decision, the feedback card. */
-export function MailApp() {
+/**
+ * The Inbox window: the email list, the reading pane and, after each decision, the feedback card.
+ * `shortcutsEnabled` turns the desk keys off, for when the inbox is not what the player is using.
+ */
+export function MailApp({ shortcutsEnabled = true }: { shortcutsEnabled?: boolean } = {}) {
   const { state, select } = useInbox();
   useVerdictSender();
 
@@ -24,10 +29,22 @@ export function MailApp() {
 
   const inboxRef = useRef<HTMLElement>(null);
   function closeCard() {
+    if (!feedback) return;
     setFeedbackFor(null);
+    // The day flow waits for this before it shows the end screen.
+    gameBus.emit('feedbackClosed', { scenarioId: feedback.scenario.id });
     // The button that opened the card is disabled by now, so the card cannot hand focus back to it.
     inboxRef.current?.querySelector<HTMLElement>('[aria-current="true"]')?.focus();
   }
+
+  useDeskShortcuts({
+    enabled: shortcutsEnabled,
+    rows: state.rows,
+    selectedId: state.selectedId,
+    cardOpen,
+    onSelect: select,
+    onCloseCard: closeCard,
+  });
 
   return (
     <AppWindow title="Inbox" bare className="flex-1 rounded-[20px] border-3">
