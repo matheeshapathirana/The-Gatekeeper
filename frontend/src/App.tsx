@@ -10,8 +10,7 @@ import { AuthLayout } from './components/AuthLayout';
 import { Badge } from './components/ui/badge';
 import { Button, buttonVariants } from './components/ui/button';
 import { Card } from './components/ui/card';
-import { DesktopShell } from './desktop/DesktopShell';
-import { MailApp } from './mail/MailApp';
+import { DeskPage } from './desktop/DeskPage';
 
 type ApiStatus = 'checking' | 'online' | 'offline';
 
@@ -106,9 +105,7 @@ function App() {
         path="/desk"
         element={
           <RequireAuth>
-            <DesktopShell>
-              <MailApp />
-            </DesktopShell>
+            <DeskPage />
           </RequireAuth>
         }
       />

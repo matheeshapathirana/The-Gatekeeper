@@ -53,6 +53,8 @@ export type GameEvents = {
   verdictResolved: { scenarioId: string; result: VerdictResult };
   /** The server call failed. `retryable: false` means the buttons stay disabled. */
   verdictFailed: { scenarioId: string; message: string; retryable: boolean };
+  /** The player dismissed the feedback card for this email. */
+  feedbackClosed: { scenarioId: string };
   breachChanged: { breach: number };
   ransomwareTriggered: { incidentId: string };
   ransomwareResolved: { incidentId: string; solved: boolean };
