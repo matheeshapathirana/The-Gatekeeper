@@ -6,6 +6,11 @@ All notable changes to The Gatekeeper are recorded here. The format follows [Kee
 
 ### Added
 
+- **Office dashboard**: the start screen on `/desk` now follows the detailed Figma dashboard (`design/screens-detailed/04-dashboard.png`).
+  - `GET /api/game/progress` also returns each day's length, email count and best passed score, correct and decided counts per red-flag topic across all attempts, the weakest topic (lowest accuracy with at least 3 decisions, only when below 80%) and the leaderboard score (best passed score per day, summed).
+  - `GET /api/game/leaderboard` returns the top 10 by leaderboard score and, when the player ranks lower, their own row. Display names only, never email addresses. Live updates arrive with the SSE work in Phase 4.
+  - `DayStartScreen` is a full-screen office: header with the staff chip and CLOCK OUT, the THIS WEEK'S SHIFTS calendar (PASSED stamps with best score, UP NEXT, padlocked days), START / REPLAY DAY with the shift length and email count, a RULEBOOK overlay (Esc closes it), the PERFORMANCE REVIEW clipboard with accuracy bars and a WEAKEST tag, the coach's sticky note, and the cork-board leaderboard. The parts live in `frontend/src/desktop/office/`.
+  - START and the day tiles wait for `/progress`, so an early Enter cannot start the wrong day; focus stays inside the office while START is disabled, and CLOCK OUT is off while a day starts. Replay and Next day keep the day report on screen (buttons disabled, "Opening the inbox…") until the new day begins, instead of flashing the office.
 - **Day flow** (roadmap Phase 2, "Day flow"): Days 1 to 3 are playable end to end on `/desk`.
   - `GET /api/game/progress` returns the highest day the player may start (one past their best passed day). `POST /api/game/attempts/:id/finish` (`clock` or `all_decided`) checks the clock really ran out (`409 TOO_EARLY`) or every email was decided (`409 NOT_ALL_DECIDED`), closes the attempt as passed, and returns its summary: score, Breach, correct, decided, total and missed. A finished attempt returns its summary unchanged.
   - `useDayClock`: a pausable clock that counts only time while the tab is visible (`visibilitychange`) and emits `dayEnded` with reason `clock`. Each tick adds at most 5 s.
