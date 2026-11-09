@@ -51,10 +51,11 @@ export interface EmailBodyProps {
 export function EmailBody({ scenario, openedAt = null, decided = false }: EmailBodyProps) {
   const links = new Map(scenario.links.map((link) => [link.id, link]));
 
-  // Only a link with a page behind it opens the Browser app; the rest are for hovering.
+  // Only a login_page email's link opens the Browser app (it unlocks on Day 3, docs/02 §3); the server
+  // accepts Sign in on nothing else. Every other link is for hovering.
   const opener = (link: Link) => {
     const { page } = link;
-    if (!page || openedAt === null) return undefined;
+    if (scenario.kind !== 'login_page' || !page || openedAt === null) return undefined;
     return () => gameBus.emit('linkOpened', { scenarioId: scenario.id, page, openedAt, decided });
   };
 

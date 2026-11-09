@@ -42,7 +42,7 @@ describe('ReadingPane', () => {
     ['report', true],
   ] as const)('a page link opens the browser with the row openedAt (verdict %s)', (verdict, decided) => {
     const page = { url: 'https://cloudbox.com/login', secure: true, brand: 'CloudBox', title: 'Sign in to CloudBox', fields: ['email'] };
-    const scenario = makeScenario({ id: 's1', body: '{{link:go}}', links: [{ id: 'go', text: 'Open file', href: page.url, page }] });
+    const scenario = makeScenario({ id: 's1', kind: 'login_page', body: '{{link:go}}', links: [{ id: 'go', text: 'Open file', href: page.url, page }] });
     const opened: GameEvents['linkOpened'][] = [];
     const off = gameBus.on('linkOpened', (payload) => opened.push(payload));
     render(<ReadingPane row={{ ...row, scenario, openedAt: 42, verdict }} />);
