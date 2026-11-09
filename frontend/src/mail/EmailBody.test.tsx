@@ -86,7 +86,7 @@ describe('EmailBody', () => {
       title: 'Verify your PayFlow account',
       fields: ['email', 'password'],
     };
-    const withPage = makeScenario({ id: 's1', body: '{{link:go}}', links: [{ ...link('go'), page }] });
+    const withPage = makeScenario({ id: 's1', kind: 'login_page', body: '{{link:go}}', links: [{ ...link('go'), page }] });
 
     let opened: GameEvents['linkOpened'][];
     let offOpened: () => void;
@@ -106,6 +106,12 @@ describe('EmailBody', () => {
       render(<EmailBody scenario={withPage} openedAt={1000} decided />);
       fireEvent.click(screen.getByRole('link'));
       expect(opened[0]?.decided).toBe(true);
+    });
+
+    it('a page on an ordinary email opens nothing: the browser is for login_page emails (Day 3 on)', () => {
+      render(<EmailBody scenario={{ ...withPage, kind: 'email' }} openedAt={1000} decided={false} />);
+      fireEvent.click(screen.getByRole('link'));
+      expect(opened).toEqual([]);
     });
 
     it('a link without a page opens nothing', () => {

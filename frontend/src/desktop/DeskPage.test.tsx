@@ -261,6 +261,17 @@ describe('DeskPage', () => {
       expect(screen.getByRole('button', { name: 'NEXT EMAIL' })).toBeTruthy();
     });
 
+    it('stays shut for an ordinary email whose link has a page (Day 1 d1-password-expiry)', async () => {
+      const loginPage = scenarioFor;
+      scenarioFor = (attemptId) => ({ ...loginPage(attemptId), kind: 'email' });
+      await startDay();
+      fireEvent.click(emailRow('a1')!);
+      fireEvent.click(screen.getByRole('link', { name: 'Sign in to PayFlow' }));
+      await settle();
+      expect(screen.queryByRole('region', { name: 'Browser' })).toBeNull();
+      expect(screen.getByRole('region', { name: 'Inbox' })).toBeTruthy();
+    });
+
     it('Esc closes it without a verdict', async () => {
       await openBrowser();
       expect(screen.getByRole('region', { name: 'Browser' })).toBeTruthy();
