@@ -1,3 +1,4 @@
+import { useLayoutEffect } from 'react';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { gameBus } from '@/events/gameBus';
@@ -117,6 +118,28 @@ describe('BrowserApp', () => {
     document.body.appendChild(opener);
     opener.focus();
     const { unmount } = renderApp();
+    fireEvent.keyDown(window, { key: 'Escape' });
+    unmount();
+    expect(document.activeElement).toBe(opener);
+    opener.remove();
+  });
+
+  it('remembers the opener even when hiding the Inbox blurs it before effects run', () => {
+    const opener = document.createElement('button');
+    document.body.appendChild(opener);
+    opener.focus();
+    // In a real browser, hiding the Inbox in the same commit drops focus from the link before effects run.
+    function BlurFirst() {
+      useLayoutEffect(() => opener.blur(), []);
+      return null;
+    }
+    const onClose = vi.fn();
+    const { unmount } = render(
+      <>
+        <BlurFirst />
+        <BrowserApp state={state()} playerEmail="you@ravenmoor.com" onClose={onClose} />
+      </>,
+    );
     fireEvent.keyDown(window, { key: 'Escape' });
     unmount();
     expect(document.activeElement).toBe(opener);
