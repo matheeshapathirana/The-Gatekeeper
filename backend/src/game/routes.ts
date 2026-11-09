@@ -4,6 +4,7 @@ import { authedUser, createRequireAuth } from '../auth/requireAuth.js';
 import { AppError } from '../errors.js';
 import { parseBody } from '../validate.js';
 import { dayRules, type Day } from './dayRules.js';
+import { leaderboard, playerProgress } from './progress.js';
 import { pickScenarios, toPublicScenario } from './publicScenario.js';
 import { finishAttemptSchema, startAttemptSchema, verdictSchema } from './schemas.js';
 import { BREACH_LIMIT, judgeVerdict } from './scoring.js';
@@ -35,15 +36,15 @@ export function createGameRouter(deps: AppDeps): Router {
     return owned;
   }
 
-  // The furthest day this player may start: the one after their highest passed day, never past day 5.
+  // The furthest day this player may start (the one after their highest passed day, never past day 5),
+  // their best score per day, accuracy per red-flag topic and leaderboard score.
   router.get('/progress', async (req, res) => {
-    const user = authedUser(req);
-    const best = await db.dayAttempt.findFirst({
-      where: { userId: user.id, status: 'passed' },
-      orderBy: { day: 'desc' },
-      select: { day: true },
-    });
-    res.json({ unlockedDay: Math.min(5, (best?.day ?? 0) + 1) });
+    res.json(await playerProgress(db, authedUser(req).id));
+  });
+
+  // The top 10 by leaderboard score, plus the player's own row when they rank lower.
+  router.get('/leaderboard', async (req, res) => {
+    res.json(await leaderboard(db, authedUser(req).id));
   });
 
   router.post('/attempts', async (req, res) => {

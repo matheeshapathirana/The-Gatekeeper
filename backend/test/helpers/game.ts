@@ -8,8 +8,8 @@ const bank = loadScenarios();
 export const seedBank = (ctx: TestContext) => seedScenarios(ctx.db, bank);
 
 // Marks `day` as passed so the next day unlocks, without playing it through the API.
-export function passDay(ctx: TestContext, userId: number, day: number) {
-  return ctx.db.dayAttempt.create({ data: { userId, day, status: 'passed', score: 500 } });
+export function passDay(ctx: TestContext, userId: number, day: number, score = 500) {
+  return ctx.db.dayAttempt.create({ data: { userId, day, status: 'passed', score } });
 }
 
 // An attempt holding exactly these scenarios, already served, for tests that need a known email.
