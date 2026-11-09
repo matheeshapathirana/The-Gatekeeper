@@ -12,7 +12,7 @@ const idOf = (placeholder: string) => placeholder.slice('{{link:'.length, -2);
  * A link in an email. It renders as `href="#"` so a middle-click, ctrl-click or drag cannot leave
  * the game for a real domain (docs/02 §1); the real URL only travels in `linkHovered`.
  */
-function EmailLink({ link, variant }: { link: Link; variant: 'cta' | 'inline' }) {
+function EmailLink({ link, variant, onOpen }: { link: Link; variant: 'cta' | 'inline'; onOpen?: () => void }) {
   const hover = (url: string | null) => gameBus.emit('linkHovered', { url });
 
   return (
@@ -23,7 +23,10 @@ function EmailLink({ link, variant }: { link: Link; variant: 'cta' | 'inline' })
       onMouseLeave={() => hover(null)}
       onFocus={() => hover(link.href)}
       onBlur={() => hover(null)}
-      onClick={(event) => event.preventDefault()}
+      onClick={(event) => {
+        event.preventDefault();
+        onOpen?.();
+      }}
       onAuxClick={(event) => event.preventDefault()}
       className={
         variant === 'cta'
@@ -36,18 +39,33 @@ function EmailLink({ link, variant }: { link: Link; variant: 'cta' | 'inline' })
   );
 }
 
+export interface EmailBodyProps {
+  scenario: PublicScenario;
+  /** When the email was opened; a link only opens its page once the email is open. */
+  openedAt?: number | null;
+  /** Whether the email already has a verdict; its page then opens for review only. */
+  decided?: boolean;
+}
+
 /** The email's text with its links, plus the attachment as a chip that does nothing yet. */
-export function EmailBody({ scenario }: { scenario: PublicScenario }) {
+export function EmailBody({ scenario, openedAt = null, decided = false }: EmailBodyProps) {
   const links = new Map(scenario.links.map((link) => [link.id, link]));
+
+  // Only a link with a page behind it opens the Browser app; the rest are for hovering.
+  const opener = (link: Link) => {
+    const { page } = link;
+    if (!page || openedAt === null) return undefined;
+    return () => gameBus.emit('linkOpened', { scenarioId: scenario.id, page, openedAt, decided });
+  };
 
   function renderLine(line: string): ReactNode {
     const alone = ALONE.exec(line);
     const aloneLink = alone && links.get(alone[1]!);
-    if (aloneLink) return <EmailLink link={aloneLink} variant="cta" />;
+    if (aloneLink) return <EmailLink link={aloneLink} variant="cta" onOpen={opener(aloneLink)} />;
 
     return line.split(PLACEHOLDER).map((part, index) => {
       const link = PLACEHOLDER.test(part) ? links.get(idOf(part)) : undefined;
-      return link ? <EmailLink key={index} link={link} variant="inline" /> : part;
+      return link ? <EmailLink key={index} link={link} variant="inline" onOpen={opener(link)} /> : part;
     });
   }
 
