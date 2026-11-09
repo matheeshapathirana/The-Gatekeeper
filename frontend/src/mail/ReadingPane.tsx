@@ -20,7 +20,7 @@ export function ReadingPane({ row }: { row: InboxRow | null }) {
         <SenderLine scenarioId={scenario.id} name={scenario.sender.name} address={scenario.sender.address} />
         <h2 className="font-display text-[34px] leading-tight text-ink">{scenario.subject}</h2>
         <div className="rounded-[14px] border-2 border-letter-edge bg-white px-8 py-7">
-          <EmailBody scenario={scenario} />
+          <EmailBody scenario={scenario} openedAt={row.openedAt} decided={row.verdict !== null} />
         </div>
       </article>
       <VerdictButtons row={row} />
