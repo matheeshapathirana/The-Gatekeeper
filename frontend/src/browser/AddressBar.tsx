@@ -54,7 +54,7 @@ export function AddressBar({ url, secure, disabled, onReport }: AddressBarProps)
         </span>
       </div>
 
-      <Button variant="alarm" size="sm" className="shrink-0 font-display" disabled={disabled} onClick={onReport}>
+      <Button variant="alarm" size="sm" className="shrink-0 gap-2 font-display" disabled={disabled} onClick={onReport}>
         <span aria-hidden="true">⚑</span> REPORT PHISHING
       </Button>
     </div>

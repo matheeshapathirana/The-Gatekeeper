@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AppWindow } from '@/desktop/AppWindow';
 import type { Verdict } from '@/events/types';
 import { decideAt } from '@/mail/decide';
@@ -43,8 +43,11 @@ export function BrowserApp({ state, playerEmail, onClose }: BrowserAppProps) {
     onCloseRef.current();
   }
 
+  // Read during the first render: the same commit that mounts the browser hides the Inbox, and the
+  // browser drops focus from the link inside it before any effect could see where focus was.
+  const [opener] = useState(() => document.activeElement);
+
   useEffect(() => {
-    const opener = document.activeElement;
     rootRef.current?.querySelector<HTMLElement>('[aria-label="Address"]')?.focus();
     return () => {
       if (restoreRef.current && opener instanceof HTMLElement && opener.isConnected) opener.focus();
