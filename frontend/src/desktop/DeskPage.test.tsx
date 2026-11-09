@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DaySummary } from '@/api/game';
+import { AuthProvider } from '@/auth/AuthContext';
 import type { PublicScenario, VerdictResult } from '@/events/types';
 import { makeResult, makeScenario } from '@/mail/testFixtures';
 import { DeskPage } from './DeskPage';
@@ -24,6 +25,8 @@ type Call = { method: string; path: string; body: unknown };
 let calls: Call[];
 let emails: Record<string, PublicScenario[]>;
 let attemptCount: number;
+// The email each new attempt serves; the browser tests swap in one with a login page.
+let scenarioFor: (attemptId: string) => PublicScenario;
 
 const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200 });
 
@@ -34,11 +37,12 @@ function fakeServer(input: RequestInfo | URL, init: RequestInit = {}): Promise<R
   const body = init.body ? JSON.parse(String(init.body)) : undefined;
   calls.push({ method, path, body });
 
+  if (path === '/api/auth/me') return Promise.resolve(json({ user: { id: 1, email: 'ann@example.com', displayName: 'Ann Lee' } }));
   if (path === '/api/game/progress') return Promise.resolve(json({ unlockedDay: 2 }));
   if (method === 'POST' && path === '/api/game/attempts') {
     attemptCount += 1;
     const attemptId = `a${attemptCount}`;
-    emails[attemptId] = [makeScenario({ id: `s-${attemptId}`, subject: `Subject ${attemptId}` })];
+    emails[attemptId] = [scenarioFor(attemptId)];
     return Promise.resolve(json({ ...rule, attemptId, day: (body as { day: number }).day }));
   }
   const next = path.match(/^\/api\/game\/attempts\/(\w+)\/next$/);
@@ -56,6 +60,7 @@ beforeEach(() => {
   calls = [];
   emails = {};
   attemptCount = 0;
+  scenarioFor = (attemptId) => makeScenario({ id: `s-${attemptId}`, subject: `Subject ${attemptId}` });
   vi.stubGlobal('fetch', vi.fn(fakeServer));
 });
 
@@ -85,7 +90,11 @@ const emailRow = (attemptId: string) => screen.queryByRole('button', { name: new
 const deskWrapper = () => screen.getByRole('main').closest('.contents');
 
 async function startDay(day = 1) {
-  render(<DeskPage />);
+  render(
+    <AuthProvider>
+      <DeskPage />
+    </AuthProvider>,
+  );
   await settle();
   fireEvent.click(tile(day));
   await settle();
@@ -170,7 +179,11 @@ describe('DeskPage', () => {
   });
 
   it('locks the desk while an overlay shows', async () => {
-    render(<DeskPage />);
+    render(
+    <AuthProvider>
+      <DeskPage />
+    </AuthProvider>,
+  );
     await settle();
     expect(deskWrapper()?.hasAttribute('inert')).toBe(true);
 
@@ -183,10 +196,80 @@ describe('DeskPage', () => {
   });
 
   it('keeps the shortcuts off under the start screen', async () => {
-    render(<DeskPage />);
+    render(
+    <AuthProvider>
+      <DeskPage />
+    </AuthProvider>,
+  );
     await settle();
     fireEvent.keyDown(window, { key: 'j' });
     expect(calls.some((call) => call.path.endsWith('/verdicts'))).toBe(false);
     expect(screen.getByRole('dialog', { name: 'YOUR WEEK' })).toBeTruthy();
+  });
+
+  describe('the Browser app', () => {
+    const page = {
+      url: 'http://payfiow.com/secure',
+      secure: false,
+      brand: 'PayFlow',
+      title: 'Verify your PayFlow account',
+      fields: ['email', 'password'],
+    };
+
+    beforeEach(() => {
+      scenarioFor = (attemptId) =>
+        makeScenario({
+          id: `s-${attemptId}`,
+          kind: 'login_page',
+          subject: `Subject ${attemptId}`,
+          body: '{{link:go}}',
+          links: [{ id: 'go', text: 'Sign in to PayFlow', href: page.url, page }],
+        });
+    });
+
+    const verdictCalls = () => calls.filter((call) => call.path.endsWith('/verdicts'));
+
+    async function openBrowser() {
+      await startDay();
+      fireEvent.click(emailRow('a1')!);
+      fireEvent.click(screen.getByRole('link', { name: 'Sign in to PayFlow' }));
+      await settle();
+    }
+
+    it('opens in place of the Inbox', async () => {
+      await openBrowser();
+      expect(screen.getByRole('region', { name: 'Browser' })).toBeTruthy();
+      expect(screen.queryByRole('region', { name: 'Inbox' })).toBeNull();
+    });
+
+    it('turns the desk keys off while it is open', async () => {
+      await openBrowser();
+      fireEvent.keyDown(window, { key: 's' });
+      fireEvent.keyDown(window, { key: 'r' });
+      await settle();
+      expect(verdictCalls()).toEqual([]);
+    });
+
+    it('Sign in sends signed_in, then the Inbox comes back with the feedback card', async () => {
+      await openBrowser();
+      fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+      await settle();
+
+      expect(verdictCalls().map((call) => (call.body as { verdict: string }).verdict)).toEqual(['signed_in']);
+      expect(screen.queryByRole('region', { name: 'Browser' })).toBeNull();
+      expect(screen.getByRole('region', { name: 'Inbox' })).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'NEXT EMAIL' })).toBeTruthy();
+    });
+
+    it('Esc closes it without a verdict', async () => {
+      await openBrowser();
+      expect(screen.getByRole('region', { name: 'Browser' })).toBeTruthy();
+      fireEvent.keyDown(window, { key: 'Escape' });
+      await settle();
+
+      expect(screen.queryByRole('region', { name: 'Browser' })).toBeNull();
+      expect(screen.getByRole('region', { name: 'Inbox' })).toBeTruthy();
+      expect(verdictCalls()).toEqual([]);
+    });
   });
 });
