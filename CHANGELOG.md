@@ -101,3 +101,7 @@ All notable changes to The Gatekeeper are recorded here. The format follows [Kee
 - Conventional Commit scopes `client`, `server` and `shared` replaced by `frontend` and `backend` ([docs/04 §4](docs/04-version-control.md)).
 - The PR checklist gains an item requiring an API change to update the backend route, its test, the frontend types and the API reference together ([docs/04 §6](docs/04-version-control.md)).
 - Docs updated for the new paths and for Prisma: [01](docs/01-overview.md), [03](docs/03-architecture.md), [04](docs/04-version-control.md), [05](docs/05-event-driven.md), [06](docs/06-interoperability.md), [08](docs/08-content-guide.md), [09](docs/09-testing-and-quality.md), [10](docs/10-roadmap.md), [11](docs/11-attribution.md).
+
+### Fixed
+
+- `npm run dev` on Windows: the backend never came up under `concurrently`. `tsx watch` reads its stdin (a pipe under `concurrently`) while the server it spawns inherits that same pipe, and on Windows the pending read stalls the server. The backend now runs with `node --watch --import tsx`, which leaves stdin alone.
