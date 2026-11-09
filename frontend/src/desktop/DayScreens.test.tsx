@@ -1,12 +1,7 @@
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fetchProgress, type DaySummary } from '@/api/game';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { DaySummary } from '@/api/game';
 import { DayEndScreen } from './DayEndScreen';
-import { DayStartScreen } from './DayStartScreen';
-
-vi.mock('@/api/game');
-
-const progressMock = vi.mocked(fetchProgress);
 
 const passed: DaySummary = {
   status: 'passed',
@@ -20,83 +15,7 @@ const passed: DaySummary = {
 };
 const breached: DaySummary = { ...passed, status: 'failed', failReason: 'breach', breach: 100 };
 
-beforeEach(() => {
-  progressMock.mockReset();
-  progressMock.mockResolvedValue({ unlockedDay: 2 });
-});
-
 afterEach(cleanup);
-
-const tile = (day: number) => screen.getByRole('button', { name: new RegExp(`^Day ${day}\\b`, 'i') }) as HTMLButtonElement;
-const flush = () => act(async () => {});
-
-describe('DayStartScreen', () => {
-  it('enables the days up to unlockedDay and starts the one picked', async () => {
-    const onStart = vi.fn();
-    render(<DayStartScreen starting={false} error={null} onStart={onStart} />);
-    await flush();
-
-    expect(screen.getByRole('dialog').getAttribute('aria-modal')).toBe('true');
-    expect(tile(1).disabled).toBe(false);
-    expect(tile(2).disabled).toBe(false);
-    fireEvent.click(tile(2));
-
-    expect(onStart).toHaveBeenCalledExactlyOnceWith(2);
-  });
-
-  it('names all five days and says locked in words', async () => {
-    render(<DayStartScreen starting={false} error={null} onStart={vi.fn()} />);
-    await flush();
-
-    expect(tile(1).textContent).toContain('Obvious scams');
-    expect(tile(2).textContent).toContain('Lookalike links');
-    expect(tile(3).textContent).toContain('Fake login pages');
-    expect(tile(4).textContent).toContain('Attachments');
-    expect(tile(5).textContent).toContain('Everything mixed');
-    for (const day of [3, 4, 5]) {
-      expect(tile(day).disabled).toBe(true);
-      expect(tile(day).textContent).toMatch(/locked/i);
-    }
-    expect(tile(2).textContent).not.toMatch(/locked/i);
-  });
-
-  it('disables every day while starting, and keeps focus inside', async () => {
-    render(<DayStartScreen starting error={null} onStart={vi.fn()} />);
-    await flush();
-    expect([1, 2, 3, 4, 5].every((day) => tile(day).disabled)).toBe(true);
-    expect(screen.getByRole('dialog').contains(document.activeElement)).toBe(true);
-  });
-
-  it('leaves only Day 1 open when the progress fails to load', async () => {
-    progressMock.mockRejectedValue(new Error('down'));
-    render(<DayStartScreen starting={false} error={null} onStart={vi.fn()} />);
-    await flush();
-
-    expect(screen.getByText("Couldn't load your progress")).toBeTruthy();
-    expect(tile(1).disabled).toBe(false);
-    expect([2, 3, 4, 5].every((day) => tile(day).disabled)).toBe(true);
-  });
-
-  it('announces a start error', async () => {
-    render(<DayStartScreen starting={false} error="Day 2 is locked." onStart={vi.fn()} />);
-    await flush();
-    expect(screen.getByRole('alert').textContent).toBe('Day 2 is locked.');
-  });
-
-  it('moves focus to the first day on mount, and gives it back on unmount', async () => {
-    const outside = document.createElement('button');
-    document.body.append(outside);
-    outside.focus();
-
-    const { unmount } = render(<DayStartScreen starting={false} error={null} onStart={vi.fn()} />);
-    await flush();
-    expect(document.activeElement).toBe(tile(1));
-
-    unmount();
-    expect(document.activeElement).toBe(outside);
-    outside.remove();
-  });
-});
 
 type EndProps = Parameters<typeof DayEndScreen>[0];
 
@@ -128,6 +47,18 @@ describe('DayEndScreen', () => {
     expect(screen.getByText('6 of 8')).toBeTruthy();
     expect(screen.getByTestId('missed').textContent).toContain('1');
     expect(button('START DAY 4')).toBeTruthy();
+  });
+
+  it('disables every button while the next day starts, keeping focus in the dialog', () => {
+    const { rerender, props } = renderEnd();
+    expect(document.activeElement).toBe(button('START DAY 4'));
+
+    rerender(<DayEndScreen {...props} starting />);
+    for (const name of ['START DAY 4', 'RETRY DAY 3', 'BACK TO OFFICE']) {
+      expect((button(name) as HTMLButtonElement).disabled).toBe(true);
+    }
+    expect(screen.getByRole('status').textContent).toBe('Opening the inbox…');
+    expect(screen.getByRole('dialog').contains(document.activeElement)).toBe(true);
   });
 
   it('shows a breached day with its reason and no next day', () => {

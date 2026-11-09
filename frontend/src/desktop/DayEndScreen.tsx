@@ -16,6 +16,8 @@ export interface DayEndScreenProps {
   day: number;
   summary: DaySummary | null;
   error: string | null;
+  /** The next day (or a replay) is being started from this screen: every button waits. */
+  starting?: boolean;
   onRetryFinish(): void;
   onReplay(): void;
   onNextDay(): void;
@@ -32,16 +34,26 @@ function Stat({ label, value, testId }: { label: string; value: string; testId: 
 }
 
 /** The day report: passed or failed, the key numbers, and where to go next. */
-export function DayEndScreen({ day, summary, error, onRetryFinish, onReplay, onNextDay, onBack }: DayEndScreenProps) {
+export function DayEndScreen({
+  day,
+  summary,
+  error,
+  starting = false,
+  onRetryFinish,
+  onReplay,
+  onNextDay,
+  onBack,
+}: DayEndScreenProps) {
   const headingId = useId();
   const card = useRef<HTMLDivElement>(null);
   const view = summary ? 'done' : error ? 'error' : 'loading';
 
-  // Each change of content moves focus to its first button, or to the card while there is none.
+  // Each change of content moves focus to its first button, or to the card while there is none
+  // (also while starting disables them all, so focus never falls out of the dialog).
   useEffect(() => {
     const first = card.current?.querySelector<HTMLElement>('button:not([disabled])');
     (first ?? card.current)?.focus();
-  }, [view]);
+  }, [view, starting]);
 
   if (!summary) {
     return (
@@ -109,16 +121,25 @@ export function DayEndScreen({ day, summary, error, onRetryFinish, onReplay, onN
 
       {/* The main action gets its own row; three labels this size do not fit side by side. */}
       <div className="flex flex-col gap-4">
-        {hasNext && <Button onClick={onNextDay}>START DAY {day + 1}</Button>}
+        {hasNext && (
+          <Button disabled={starting} onClick={onNextDay}>
+            START DAY {day + 1}
+          </Button>
+        )}
         <div className="grid gap-4 sm:grid-cols-2">
-          <Button variant={hasNext ? 'neutral' : 'default'} onClick={onReplay}>
+          <Button variant={hasNext ? 'neutral' : 'default'} disabled={starting} onClick={onReplay}>
             RETRY DAY {day}
           </Button>
-          <Button variant="neutral" onClick={onBack}>
+          <Button variant="neutral" disabled={starting} onClick={onBack}>
             BACK TO OFFICE
           </Button>
         </div>
       </div>
+      {starting && (
+        <p role="status" className="text-[16px] font-bold text-ink">
+          Opening the inbox…
+        </p>
+      )}
     </DayDialog>
   );
 }

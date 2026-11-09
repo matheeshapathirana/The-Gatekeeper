@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DaySummary } from '@/api/game';
 import type { PublicScenario, VerdictResult } from '@/events/types';
 import { makeResult, makeScenario } from '@/mail/testFixtures';
+import { AuthProvider } from '@/auth/AuthContext';
 import { DeskPage } from './DeskPage';
 
 const rule = { emailCount: 1, arrivalSeconds: 20, clockSeconds: 180 };
@@ -20,10 +21,20 @@ const summary: DaySummary = {
 
 const result: VerdictResult = makeResult({ correct: true, scoreDelta: 100, score: 100, explanation: 'Well spotted.' });
 
+const progress = {
+  unlockedDay: 2,
+  days: [1, 2, 3, 4, 5].map((day) => ({ day, ...rule, passed: day === 1, bestScore: day === 1 ? 640 : null })),
+  topics: [],
+  weakestTopic: null,
+  leaderboardScore: 640,
+};
+
 type Call = { method: string; path: string; body: unknown };
 let calls: Call[];
 let emails: Record<string, PublicScenario[]>;
 let attemptCount: number;
+// When set, POST /attempts waits for it, so a test can look at the screen while a day is starting.
+let startGate: Promise<void> | null;
 
 const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200 });
 
@@ -34,7 +45,14 @@ function fakeServer(input: RequestInfo | URL, init: RequestInit = {}): Promise<R
   const body = init.body ? JSON.parse(String(init.body)) : undefined;
   calls.push({ method, path, body });
 
-  if (path === '/api/game/progress') return Promise.resolve(json({ unlockedDay: 2 }));
+  if (path === '/api/auth/me') return Promise.resolve(json({ user: { id: 1, email: 'ann@example.com', displayName: 'Ann Lee' } }));
+  if (path === '/api/game/progress') return Promise.resolve(json(progress));
+  if (path === '/api/game/leaderboard') return Promise.resolve(json({ entries: [], you: null }));
+  if (method === 'POST' && path === '/api/game/attempts' && startGate) {
+    const gate = startGate;
+    startGate = null;
+    return gate.then(() => fakeServer(input, init));
+  }
   if (method === 'POST' && path === '/api/game/attempts') {
     attemptCount += 1;
     const attemptId = `a${attemptCount}`;
@@ -56,6 +74,7 @@ beforeEach(() => {
   calls = [];
   emails = {};
   attemptCount = 0;
+  startGate = null;
   vi.stubGlobal('fetch', vi.fn(fakeServer));
 });
 
@@ -84,8 +103,15 @@ const tile = (day: number) => screen.getByRole('button', { name: new RegExp(`^Da
 const emailRow = (attemptId: string) => screen.queryByRole('button', { name: new RegExp(`Subject ${attemptId}`) });
 const deskWrapper = () => screen.getByRole('main').closest('.contents');
 
+const renderDesk = () =>
+  render(
+    <AuthProvider>
+      <DeskPage />
+    </AuthProvider>,
+  );
+
 async function startDay(day = 1) {
-  render(<DeskPage />);
+  renderDesk();
   await settle();
   fireEvent.click(tile(day));
   await settle();
@@ -166,11 +192,33 @@ describe('DeskPage', () => {
     await advance(rule.clockSeconds * 1000);
     fireEvent.click(screen.getByRole('button', { name: 'BACK TO OFFICE' }));
     await settle();
-    expect(screen.getByRole('dialog', { name: 'YOUR WEEK' })).toBeTruthy();
+    expect(screen.getByRole('dialog', { name: "THIS WEEK'S SHIFTS" })).toBeTruthy();
+  });
+
+  it('keeps the report on screen while a replay starts, instead of flashing the office', async () => {
+    await startDay();
+    await advance(rule.clockSeconds * 1000);
+
+    let release!: () => void;
+    startGate = new Promise((resolve) => {
+      release = resolve;
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'RETRY DAY 1' }));
+    await settle();
+
+    expect(screen.queryByRole('dialog', { name: "THIS WEEK'S SHIFTS" })).toBeNull();
+    expect(screen.getByText('Opening the inbox…')).toBeTruthy();
+    expect((screen.getByRole('button', { name: 'RETRY DAY 1' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(calls.filter((call) => call.path === '/api/game/leaderboard')).toHaveLength(1);
+
+    release();
+    await settle();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(emailRow('a2')).toBeTruthy();
   });
 
   it('locks the desk while an overlay shows', async () => {
-    render(<DeskPage />);
+    renderDesk();
     await settle();
     expect(deskWrapper()?.hasAttribute('inert')).toBe(true);
 
@@ -183,10 +231,10 @@ describe('DeskPage', () => {
   });
 
   it('keeps the shortcuts off under the start screen', async () => {
-    render(<DeskPage />);
+    renderDesk();
     await settle();
     fireEvent.keyDown(window, { key: 'j' });
     expect(calls.some((call) => call.path.endsWith('/verdicts'))).toBe(false);
-    expect(screen.getByRole('dialog', { name: 'YOUR WEEK' })).toBeTruthy();
+    expect(screen.getByRole('dialog', { name: "THIS WEEK'S SHIFTS" })).toBeTruthy();
   });
 });

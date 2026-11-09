@@ -37,7 +37,41 @@ export function finishAttempt(attemptId: string, reason: 'clock' | 'all_decided'
   return request<DaySummary>('POST', `/api/game/attempts/${attemptId}/finish`, { reason });
 }
 
-/** The highest day the player may start. */
-export function fetchProgress(): Promise<{ unlockedDay: number }> {
-  return request<{ unlockedDay: number }>('GET', '/api/game/progress');
+export type Topic = 'sender' | 'links' | 'login_page' | 'attachments' | 'pressure';
+
+export type DayProgress = {
+  day: number;
+  emailCount: number;
+  clockSeconds: number;
+  passed: boolean;
+  /** Best score of a passed attempt; null until the day is passed. */
+  bestScore: number | null;
+};
+
+export type Progress = {
+  /** The highest day the player may start. */
+  unlockedDay: number;
+  days: DayProgress[];
+  /** Decisions per red-flag topic, across all of the player's attempts. */
+  topics: { topic: Topic; correct: number; decided: number }[];
+  weakestTopic: Topic | null;
+  leaderboardScore: number;
+};
+
+export type LeaderboardEntry = { rank: number; displayName: string; score: number; you: boolean };
+
+export type Leaderboard = {
+  entries: LeaderboardEntry[];
+  /** The player's own row when they rank below `entries`. */
+  you: LeaderboardEntry | null;
+};
+
+/** What the office shows about the player: unlocked days, best scores and accuracy per topic. */
+export function fetchProgress(): Promise<Progress> {
+  return request<Progress>('GET', '/api/game/progress');
+}
+
+/** The top 10 players, plus the player's own row when they rank lower. */
+export function fetchLeaderboard(): Promise<Leaderboard> {
+  return request<Leaderboard>('GET', '/api/game/leaderboard');
 }
