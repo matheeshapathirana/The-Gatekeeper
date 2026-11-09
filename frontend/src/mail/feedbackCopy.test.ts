@@ -35,8 +35,16 @@ describe('feedbackCopy', () => {
     });
   });
 
-  it('signing in counts as safe', () => {
-    expect(feedbackCopy('signed_in', false)).toEqual(feedbackCopy('safe', false));
+  it('a correct sign-in counts as a correct safe', () => {
+    expect(feedbackCopy('signed_in', true)).toEqual(feedbackCopy('safe', true));
+  });
+
+  it('a wrong sign-in is YOU GOT PHISHED on a fake page', () => {
+    expect(feedbackCopy('signed_in', false)).toEqual({
+      heading: 'YOU GOT PHISHED',
+      sentence: 'That page was fake, and you signed in.',
+      tone: 'bad',
+    });
   });
 });
 
