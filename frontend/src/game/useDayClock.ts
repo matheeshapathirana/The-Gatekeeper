@@ -23,6 +23,7 @@ export function useDayClock(
   const [clock, setClock] = useState<Clock>({ rule, activeMs: 0, penaltyMs: 0 });
   // Reasons the clock is paused: 'hidden' (tab) and 'ransomware' (an incident is open).
   const pauseReasons = useRef(new Set<string>());
+  const openIncidents = useRef(new Set<string>());
   const endedRule = useRef<DayRule | null>(null);
 
   // A different rule object means a new day: its clock starts from zero.
@@ -30,12 +31,20 @@ export function useDayClock(
   const penaltyMs = clock.rule === rule ? clock.penaltyMs : 0;
   const secondsLeft = rule ? secondsLeftFor(rule, activeMs + penaltyMs) : 0;
 
-  useGameEvent('ransomwareTriggered', () => {
-    pauseReasons.current.add('ransomware');
+  // Each open incident by id: the lock lasts until every one is resolved, and an unknown or repeated id does nothing.
+  const syncLock = () => {
+    if (openIncidents.current.size > 0) pauseReasons.current.add('ransomware');
+    else pauseReasons.current.delete('ransomware');
+  };
+
+  useGameEvent('ransomwareTriggered', ({ incidentId }) => {
+    openIncidents.current.add(incidentId);
+    syncLock();
   });
 
-  useGameEvent('ransomwareResolved', ({ solved }) => {
-    pauseReasons.current.delete('ransomware');
+  useGameEvent('ransomwareResolved', ({ incidentId, solved }) => {
+    if (!openIncidents.current.delete(incidentId)) return;
+    syncLock();
     if (!solved || !rule) return;
     setClock((prev) => ({
       rule,
@@ -46,7 +55,8 @@ export function useDayClock(
 
   // A stale lock from an old day must not freeze the new one.
   useGameEvent('dayStarted', () => {
-    pauseReasons.current.delete('ransomware');
+    openIncidents.current.clear();
+    syncLock();
   });
 
   useEffect(() => {
