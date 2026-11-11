@@ -5,12 +5,14 @@ import type { DbClient } from './db/client.js';
 import { createAuthRouter } from './auth/routes.js';
 import { errorHandler, notFoundHandler } from './errors.js';
 import { createGameRouter } from './game/routes.js';
+import type { PuzzleProvider } from './integrations/bananaClient.js';
 import type { EmailSender } from './integrations/emailSender.js';
 
 export interface AppDeps {
   db: DbClient;
   config: Config;
   email: EmailSender;
+  puzzles: PuzzleProvider;
   // Routes read the time through this so tests can move the clock.
   now?: () => Date;
 }
