@@ -92,6 +92,8 @@ export function useDayFlow(): DayFlow {
   const emailCount = useRef(0);
   const pending = useRef(new Set<string>());
   const closed = useRef(new Set<string>());
+  // Ransomware incidents still open: the day's end screen waits for them to be resolved.
+  const incidents = useRef(new Set<string>());
   const resolvedCount = useRef(0);
   const lastResolved = useRef<string | null>(null);
   const endReason = useRef<DayEndReason | null>(null);
@@ -153,7 +155,7 @@ export function useDayFlow(): DayFlow {
 
   // While `ending`: the day finishes once no verdict is in flight and the card of the last one is closed.
   const finishIfReady = () => {
-    if (phase.current !== 'ending' || pending.current.size > 0) return;
+    if (phase.current !== 'ending' || pending.current.size > 0 || incidents.current.size > 0) return;
     if (lastResolved.current !== null && !closed.current.has(lastResolved.current)) return;
     showEndScreen();
   };
@@ -181,6 +183,15 @@ export function useDayFlow(): DayFlow {
 
   useGameEvent('feedbackClosed', ({ scenarioId }) => {
     closed.current.add(scenarioId);
+    finishIfReady();
+  });
+
+  useGameEvent('ransomwareTriggered', ({ incidentId }) => {
+    incidents.current.add(incidentId);
+  });
+
+  useGameEvent('ransomwareResolved', ({ incidentId }) => {
+    incidents.current.delete(incidentId);
     finishIfReady();
   });
 
@@ -218,6 +229,7 @@ export function useDayFlow(): DayFlow {
       emailCount.current = count;
       pending.current = new Set();
       closed.current = new Set();
+      incidents.current = new Set();
       resolvedCount.current = 0;
       lastResolved.current = null;
       endReason.current = null;

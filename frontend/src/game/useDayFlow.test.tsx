@@ -561,4 +561,75 @@ describe('useDayFlow', () => {
 
     expect(finishMock).not.toHaveBeenCalled();
   });
+
+  describe('ransomware incidents', () => {
+    it('the end screen waits for an open incident', async () => {
+      const { result } = await setupPlaying();
+      decide('s1');
+      decide('s2');
+      expect(ended).toEqual([{ reason: 'all_decided' }]);
+      emit('ransomwareTriggered', { incidentId: 'i1' });
+      emit('feedbackClosed', { scenarioId: 's1' });
+      emit('feedbackClosed', { scenarioId: 's2' });
+      await flush();
+
+      expect(result.current.phase).toBe('ending');
+      expect(finishMock).not.toHaveBeenCalled();
+
+      emit('ransomwareResolved', { incidentId: 'i1', solved: true });
+      await flush();
+
+      expect(finishMock).toHaveBeenCalledExactlyOnceWith('a1', 'all_decided');
+      expect(result.current.phase).toBe('ended');
+      expect(result.current.summary).toEqual(summary);
+    });
+
+    it('a duplicate trigger is one incident, and a resolve for an unknown id is harmless', async () => {
+      const { result } = await setupPlaying();
+      decide('s1');
+      emit('ransomwareTriggered', { incidentId: 'i1' });
+      emit('ransomwareTriggered', { incidentId: 'i1' });
+      emit('dayEnded', { reason: 'breach' });
+      emit('feedbackClosed', { scenarioId: 's1' });
+      emit('ransomwareResolved', { incidentId: 'ghost', solved: false });
+      await flush();
+      expect(result.current.phase).toBe('ending');
+      expect(finishMock).not.toHaveBeenCalled();
+
+      emit('ransomwareResolved', { incidentId: 'i1', solved: false });
+      await flush();
+      expect(finishMock).toHaveBeenCalledExactlyOnceWith('a1', 'all_decided');
+    });
+
+    it('a failed resolution followed by dayEnded ransomware finishes once', async () => {
+      const { result } = await setupPlaying();
+      emit('ransomwareTriggered', { incidentId: 'i1' });
+
+      emit('ransomwareResolved', { incidentId: 'i1', solved: false });
+      emit('dayEnded', { reason: 'ransomware' });
+      await flush();
+
+      expect(finishMock).toHaveBeenCalledExactlyOnceWith('a1', 'all_decided');
+      expect(result.current.phase).toBe('ended');
+    });
+
+    it('a new start forgets incidents of the old day', async () => {
+      const { result } = await setupPlaying();
+      emit('ransomwareTriggered', { incidentId: 'i1' });
+      emit('dayEnded', { reason: 'clock' });
+      await flush();
+      act(() => result.current.backToOffice());
+      startMock.mockResolvedValueOnce(attempt('a2', 2));
+      await act(async () => {
+        await result.current.start(2);
+      });
+      finishMock.mockClear();
+
+      emit('dayEnded', { reason: 'breach' });
+      await flush();
+
+      expect(finishMock).toHaveBeenCalledExactlyOnceWith('a2', 'all_decided');
+      expect(result.current.phase).toBe('ended');
+    });
+  });
 });
