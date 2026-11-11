@@ -85,17 +85,19 @@ export function createRansomwareRouter(deps: AppDeps): Router {
       }
 
       const puzzle = await puzzles.getPuzzle();
-      // Both writes need an open incident still without a puzzle: of two racing calls, only the
-      // first stores its puzzle, and both then return the stored one.
+      // Both writes need an open incident still without a whole puzzle: of two racing calls, only the
+      // first stores its puzzle, and both then return the stored one. A solution without its image counts
+      // as no puzzle, so the store always lands and the loop never asks again for the same reason.
+      const noPuzzleYet = { id, status: 'open' as const, OR: [{ solution: null }, { puzzleImage: null }] };
       if (puzzle === null) {
         // ransomware.unavailable
         await db.ransomwareIncident.updateMany({
-          where: { id, status: 'open', solution: null },
+          where: noPuzzleYet,
           data: { status: 'contained' },
         });
       } else {
         await db.ransomwareIncident.updateMany({
-          where: { id, status: 'open', solution: null },
+          where: noPuzzleYet,
           data: { solution: puzzle.solution, puzzleImage: puzzle.imageBase64 },
         });
       }
