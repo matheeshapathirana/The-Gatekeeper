@@ -16,7 +16,7 @@ All notable changes to The Gatekeeper are recorded here. The format follows [Kee
   - Day 4 bank: 13 scenarios, 7 phishing (4 with malicious attachments such as `invoice.pdf.exe`) and 6 genuine, two or more of those with a harmless attachment preview.
 - **Banana client** (roadmap Phase 3, "Banana adapter"): `backend/src/integrations/bananaClient.ts` fetches the ransomware puzzle behind the `PuzzleProvider` interface.
   - `getPuzzle()` calls `?out=json&base64=yes` with the 5 s timeout, retries once after a timeout or a 5xx, and checks the shape (`question` is base64, `solution` is a whole number 0–9). It returns `{ imageBase64, solution }`, or `null` when the service is unavailable or answers with something unusable, so the lock screen can close the incident without penalty.
-  - New `BANANA_API_URL` setting (defaults to the real endpoint). Nothing calls the client yet; the ransomware flow comes next.
+  - New `BANANA_API_URL` setting (defaults to the real endpoint).
 - **Browser app** (roadmap Phase 2, "Browser app"): Day 3's fake login pages open in an in-game browser.
   - Clicking the link of a `login_page` email (Day 3 on) emits the new `linkOpened` event (`scenarioId`, `page`, `openedAt`, `decided`); every other link stays hover-only, since the server accepts Sign in on login pages only.
   - `frontend/src/browser/`: `BrowserApp` takes the Inbox's place on `/desk` while open (the Inbox stays mounted underneath). Its address bar shows the whole URL with the host in bold, never cut short, and a "Not secure" badge or a padlock; the page shows the brand, the title and read-only, pre-filled fields, so the player never types real details.
