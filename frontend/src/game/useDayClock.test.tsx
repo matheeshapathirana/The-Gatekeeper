@@ -1,6 +1,7 @@
 import { act, cleanup, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { gameBus } from '../events/gameBus';
+import type { GameEvents } from '../events/types';
 import { arrivalsDue, type DayRule } from './dayTimer';
 import { useDayClock } from './useDayClock';
 
@@ -13,7 +14,7 @@ function setHidden(hidden: boolean) {
   });
 }
 
-function emit(type: 'ransomwareTriggered' | 'ransomwareResolved' | 'dayStarted', payload: never) {
+function emit<K extends keyof GameEvents>(type: K, payload: GameEvents[K]) {
   act(() => {
     gameBus.emit(type, payload);
   });
@@ -162,9 +163,9 @@ describe('useDayClock', () => {
 
   describe('ransomware', () => {
     const longRule: DayRule = { emailCount: 5, arrivalSeconds: 20, clockSeconds: 180 };
-    const trigger = () => emit('ransomwareTriggered', { incidentId: 'i1' } as never);
-    const resolve = (solved: boolean, contained?: boolean) =>
-      emit('ransomwareResolved', { incidentId: 'i1', solved, contained } as never);
+    const trigger = (incidentId = 'i1') => emit('ransomwareTriggered', { incidentId });
+    const resolve = (solved: boolean, contained?: boolean, incidentId = 'i1') =>
+      emit('ransomwareResolved', { incidentId, solved, contained });
 
     it('the clock stops between ransomwareTriggered and ransomwareResolved', () => {
       const { result } = renderHook(() => useDayClock(longRule, true));
@@ -227,9 +228,46 @@ describe('useDayClock', () => {
       const { result } = renderHook(() => useDayClock(longRule, true));
       advance(2000);
 
-      emit('ransomwareResolved', { incidentId: 'ghost', solved: false } as never);
+      emit('ransomwareResolved', { incidentId: 'ghost', solved: false });
       advance(1000);
 
+      expect(result.current.activeMs).toBe(3000);
+    });
+
+    it('an unknown id resolved as solved takes nothing off and does not unpause a real lock', () => {
+      const { result } = renderHook(() => useDayClock(longRule, true));
+      advance(2000);
+      trigger();
+
+      resolve(true, undefined, 'ghost');
+      advance(5000);
+
+      expect(result.current.secondsLeft).toBe(178);
+      expect(result.current.activeMs).toBe(2000);
+    });
+
+    it('the same incident resolved twice as solved takes 30 seconds off once', () => {
+      const { result } = renderHook(() => useDayClock(longRule, true));
+      trigger();
+
+      resolve(true);
+      resolve(true);
+
+      expect(result.current.secondsLeft).toBe(150);
+    });
+
+    it('two overlapping incidents keep the clock stopped until both are resolved', () => {
+      const { result } = renderHook(() => useDayClock(longRule, true));
+      advance(1000);
+      trigger('i1');
+      trigger('i2');
+
+      resolve(false, undefined, 'i1');
+      advance(5000);
+      expect(result.current.activeMs).toBe(1000);
+
+      resolve(false, undefined, 'i2');
+      advance(2000);
       expect(result.current.activeMs).toBe(3000);
     });
 
@@ -239,7 +277,7 @@ describe('useDayClock', () => {
       advance(3000);
       expect(result.current.activeMs).toBe(0);
 
-      emit('dayStarted', { attemptId: 'a2', day: 2, clockSeconds: 180 } as never);
+      emit('dayStarted', { attemptId: 'a2', day: 2, clockSeconds: 180 });
       advance(2000);
 
       expect(result.current.activeMs).toBe(2000);
