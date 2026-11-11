@@ -25,6 +25,8 @@ export function useDayClock(
   const pauseReasons = useRef(new Set<string>());
   const openIncidents = useRef(new Set<string>());
   const endedRule = useRef<DayRule | null>(null);
+  // Bumped on every resolved incident, so the end check runs again once the last lock lifts.
+  const [resolvedCount, setResolvedCount] = useState(0);
 
   // A different rule object means a new day: its clock starts from zero.
   const activeMs = clock.rule === rule ? clock.activeMs : 0;
@@ -45,6 +47,7 @@ export function useDayClock(
   useGameEvent('ransomwareResolved', ({ incidentId, solved }) => {
     if (!openIncidents.current.delete(incidentId)) return;
     syncLock();
+    setResolvedCount((n) => n + 1);
     if (!solved || !rule) return;
     setClock((prev) => ({
       rule,
@@ -91,11 +94,14 @@ export function useDayClock(
     };
   }, [rule, running]);
 
+  // The day cannot end under a lock screen: a penalty that empties the clock while another incident
+  // is open ends it once that one is resolved too.
   useEffect(() => {
     if (!rule || !running || secondsLeft > 0 || endedRule.current === rule) return;
+    if (openIncidents.current.size > 0) return;
     endedRule.current = rule;
     gameBus.emit('dayEnded', { reason: 'clock' });
-  }, [rule, running, secondsLeft]);
+  }, [rule, running, secondsLeft, resolvedCount]);
 
   return { secondsLeft, activeMs };
 }
