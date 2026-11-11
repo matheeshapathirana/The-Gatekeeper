@@ -74,9 +74,9 @@ describe('POST /api/game/attempts', () => {
   });
 
   it('answers 503 DAY_NOT_READY for a day without enough scenarios yet', async () => {
-    await passDay(ctx, userId, 3);
+    await passDay(ctx, userId, 4);
 
-    const res = await startDay(ctx, cookie, 4);
+    const res = await startDay(ctx, cookie, 5);
     expect(res.status).toBe(503);
     expect(res.body.error.code).toBe('DAY_NOT_READY');
   });
