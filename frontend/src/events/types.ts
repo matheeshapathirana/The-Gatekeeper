@@ -5,6 +5,15 @@ export type Verdict = 'safe' | 'report' | 'signed_in';
 
 export type DayEndReason = 'clock' | 'all_decided' | 'breach' | 'ransomware';
 
+/** The page behind a link, shown by the Browser app. */
+export type LoginPage = {
+  url: string;
+  secure: boolean;
+  brand: string;
+  title: string;
+  fields: string[];
+};
+
 /** An email as served by `/next`: the public part only, never the answer. */
 export type PublicScenario = {
   id: string;
@@ -17,13 +26,7 @@ export type PublicScenario = {
     id: string;
     text: string;
     href: string;
-    page: {
-      url: string;
-      secure: boolean;
-      brand: string;
-      title: string;
-      fields: string[];
-    } | null;
+    page: LoginPage | null;
   }[];
   attachment: { name: string; sizeKb: number } | null;
 };
@@ -49,6 +52,8 @@ export type GameEvents = {
   emailOpened: { scenarioId: string; openedAt: number };
   senderInspected: { scenarioId: string };
   linkHovered: { url: string | null };
+  /** A link with a page behind it was clicked; the Browser app shows that page. */
+  linkOpened: { scenarioId: string; page: LoginPage; openedAt: number; decided: boolean };
   verdictGiven: { scenarioId: string; verdict: Verdict; seconds: number };
   verdictResolved: { scenarioId: string; result: VerdictResult };
   /** The server call failed. `retryable: false` means the buttons stay disabled. */

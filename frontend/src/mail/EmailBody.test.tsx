@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { gameBus } from '@/events/gameBus';
-import type { GameEvents } from '@/events/types';
+import type { GameEvents, LoginPage } from '@/events/types';
 import { EmailBody } from './EmailBody';
 import { makeScenario } from './testFixtures';
 
@@ -76,5 +76,54 @@ describe('EmailBody', () => {
     expect(screen.getByText(/statement\.pdf/)).toBeTruthy();
     expect(screen.queryByRole('button')).toBeNull();
     expect(screen.queryByRole('link')).toBeNull();
+  });
+
+  describe('opening the page behind a link', () => {
+    const page: LoginPage = {
+      url: 'http://payfiow.com/secure',
+      secure: false,
+      brand: 'PayFlow',
+      title: 'Verify your PayFlow account',
+      fields: ['email', 'password'],
+    };
+    const withPage = makeScenario({ id: 's1', kind: 'login_page', body: '{{link:go}}', links: [{ ...link('go'), page }] });
+
+    let opened: GameEvents['linkOpened'][];
+    let offOpened: () => void;
+    beforeEach(() => {
+      opened = [];
+      offOpened = gameBus.on('linkOpened', (payload) => opened.push(payload));
+    });
+    afterEach(() => offOpened());
+
+    it('a link with a page emits linkOpened and still stays in the game', () => {
+      render(<EmailBody scenario={withPage} openedAt={1000} decided={false} />);
+      expect(fireEvent.click(screen.getByRole('link'))).toBe(false);
+      expect(opened).toEqual([{ scenarioId: 's1', page, openedAt: 1000, decided: false }]);
+    });
+
+    it('passes on that the email is already decided', () => {
+      render(<EmailBody scenario={withPage} openedAt={1000} decided />);
+      fireEvent.click(screen.getByRole('link'));
+      expect(opened[0]?.decided).toBe(true);
+    });
+
+    it('a page on an ordinary email opens nothing: the browser is for login_page emails (Day 3 on)', () => {
+      render(<EmailBody scenario={{ ...withPage, kind: 'email' }} openedAt={1000} decided={false} />);
+      fireEvent.click(screen.getByRole('link'));
+      expect(opened).toEqual([]);
+    });
+
+    it('a link without a page opens nothing', () => {
+      render(<EmailBody scenario={makeScenario({ body: '{{link:a}}', links: [link('a')] })} openedAt={1000} decided={false} />);
+      fireEvent.click(screen.getByRole('link'));
+      expect(opened).toEqual([]);
+    });
+
+    it('an email that was never opened opens nothing', () => {
+      render(<EmailBody scenario={withPage} />);
+      fireEvent.click(screen.getByRole('link'));
+      expect(opened).toEqual([]);
+    });
   });
 });

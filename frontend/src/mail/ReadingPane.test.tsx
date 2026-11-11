@@ -1,5 +1,7 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
+import { gameBus } from '@/events/gameBus';
+import type { GameEvents } from '@/events/types';
 import type { InboxRow } from './inboxState';
 import { ReadingPane } from './ReadingPane';
 import { makeScenario } from './testFixtures';
@@ -33,5 +35,19 @@ describe('ReadingPane', () => {
     expect(screen.getByText('Your call:')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'SAFE' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'REPORT PHISH' })).toBeTruthy();
+  });
+
+  it.each([
+    [null, false],
+    ['report', true],
+  ] as const)('a page link opens the browser with the row openedAt (verdict %s)', (verdict, decided) => {
+    const page = { url: 'https://cloudbox.com/login', secure: true, brand: 'CloudBox', title: 'Sign in to CloudBox', fields: ['email'] };
+    const scenario = makeScenario({ id: 's1', kind: 'login_page', body: '{{link:go}}', links: [{ id: 'go', text: 'Open file', href: page.url, page }] });
+    const opened: GameEvents['linkOpened'][] = [];
+    const off = gameBus.on('linkOpened', (payload) => opened.push(payload));
+    render(<ReadingPane row={{ ...row, scenario, openedAt: 42, verdict }} />);
+    fireEvent.click(screen.getByRole('link', { name: 'Open file' }));
+    off();
+    expect(opened).toEqual([{ scenarioId: 's1', page, openedAt: 42, decided }]);
   });
 });
