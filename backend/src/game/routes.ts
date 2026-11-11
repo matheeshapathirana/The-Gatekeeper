@@ -112,7 +112,8 @@ export function createGameRouter(deps: AppDeps): Router {
     const judgement = judgeVerdict(scenario, verdict, seconds);
 
     // The verdict row, the attempt totals and any ransomware incident change together or not at all.
-    // Neither statement can fail on a conflict, so the transaction only ever rolls back from an AppError thrown here.
+    // None of these writes can fail on a conflict (the verdict and incident inserts skip duplicates), so the
+    // transaction only ever rolls back from an AppError thrown here.
     const { updated, incident } = await db.$transaction(async (tx) => {
       // The unique (attempt, scenario) index decides which of two racing verdicts counts.
       const { count } = await tx.verdict.createMany({
