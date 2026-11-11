@@ -300,6 +300,26 @@ describe('useDayClock', () => {
       off();
     });
 
+    it('a penalty that empties the clock while a second incident is open ends the day only once both are resolved', () => {
+      const ended: Array<{ reason: string }> = [];
+      const off = gameBus.on('dayEnded', (payload) => ended.push(payload));
+      const { result } = renderHook(() => useDayClock(rule, true));
+      advance(2000);
+      trigger('i1');
+      trigger('i2');
+
+      resolve(true, undefined, 'i1');
+      expect(result.current.secondsLeft).toBe(0);
+      advance(3000);
+      expect(ended).toHaveLength(0);
+
+      resolve(false, undefined, 'i2');
+      expect(ended).toEqual([{ reason: 'clock' }]);
+      advance(3000);
+      expect(ended).toHaveLength(1);
+      off();
+    });
+
     it('a new rule forgets the penalty', () => {
       const { result, rerender } = renderHook(({ r }) => useDayClock(r, true), {
         initialProps: { r: longRule },

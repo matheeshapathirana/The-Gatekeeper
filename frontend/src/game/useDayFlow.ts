@@ -137,10 +137,11 @@ export function useDayFlow(): DayFlow {
     );
   }, []);
 
-  // A verdict still in flight would be rejected as ATTEMPT_OVER, so `finish` waits for it, for every end reason.
+  // A verdict still in flight would be rejected as ATTEMPT_OVER, and an open incident as INCIDENT_OPEN,
+  // so `finish` waits for both, for every end reason.
   const finishWhenSettled = () => {
     const id = attemptId.current;
-    if (!finishWaiting.current || !id || pending.current.size > 0) return;
+    if (!finishWaiting.current || !id || pending.current.size > 0 || incidents.current.size > 0) return;
     finishWaiting.current = false;
     finish(id);
   };
@@ -164,8 +165,10 @@ export function useDayFlow(): DayFlow {
     pending.current.add(scenarioId);
   });
 
-  useGameEvent('verdictResolved', ({ scenarioId }) => {
+  useGameEvent('verdictResolved', ({ scenarioId, result }) => {
     pending.current.delete(scenarioId);
+    // ransomwareTriggered comes right after this event, too late for the finish checks below.
+    if (result.ransomwareIncidentId) incidents.current.add(result.ransomwareIncidentId);
     lastResolved.current = scenarioId;
     resolvedCount.current += 1;
     if (phase.current === 'playing' && resolvedCount.current === emailCount.current) {
@@ -193,6 +196,7 @@ export function useDayFlow(): DayFlow {
   useGameEvent('ransomwareResolved', ({ incidentId }) => {
     incidents.current.delete(incidentId);
     finishIfReady();
+    finishWhenSettled();
   });
 
   useGameEvent('dayEnded', ({ reason }) => {

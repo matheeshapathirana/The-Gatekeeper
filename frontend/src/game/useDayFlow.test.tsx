@@ -613,6 +613,26 @@ describe('useDayFlow', () => {
       expect(result.current.phase).toBe('ended');
     });
 
+    it('a clock end with a Safe verdict in flight that opens an incident finishes only after the incident', async () => {
+      const { result } = await setupPlaying();
+      emit('verdictGiven', { scenarioId: 's1', verdict: 'safe', seconds: 2 });
+      emit('dayEnded', { reason: 'clock' });
+      await flush();
+      expect(result.current.phase).toBe('ended');
+      expect(finishMock).not.toHaveBeenCalled();
+
+      // useVerdictSender emits verdictResolved before ransomwareTriggered.
+      emit('verdictResolved', { scenarioId: 's1', result: makeResult({ ransomwareIncidentId: 'i1' }) });
+      emit('ransomwareTriggered', { incidentId: 'i1' });
+      await flush();
+      expect(finishMock).not.toHaveBeenCalled();
+
+      emit('ransomwareResolved', { incidentId: 'i1', solved: true });
+      await flush();
+      expect(finishMock).toHaveBeenCalledExactlyOnceWith('a1', 'clock');
+      expect(result.current.summary).toEqual(summary);
+    });
+
     it('a new start forgets incidents of the old day', async () => {
       const { result } = await setupPlaying();
       emit('ransomwareTriggered', { incidentId: 'i1' });
