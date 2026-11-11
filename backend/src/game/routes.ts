@@ -1,9 +1,12 @@
-import { Router, type Request } from 'express';
+import { Router } from 'express';
 import type { AppDeps } from '../app.js';
 import { authedUser, createRequireAuth } from '../auth/requireAuth.js';
 import { AppError } from '../errors.js';
 import { parseBody } from '../validate.js';
 import { dayRules, type Day } from './dayRules.js';
+import { attemptOver, createAttemptGuards } from './guards.js';
+import { triggerIncident } from './incidents.js';
+import { createRansomwareRouter } from './ransomwareRoutes.js';
 import { pickScenarios, toPublicScenario } from './publicScenario.js';
 import { finishAttemptSchema, startAttemptSchema, verdictSchema } from './schemas.js';
 import { BREACH_LIMIT, judgeVerdict } from './scoring.js';
@@ -12,28 +15,12 @@ import { attemptSummary } from './summary.js';
 // A client's clock and ours drift a little, so a day may be finished this long before its time is up.
 const CLOCK_TOLERANCE_MS = 2000;
 
-const attemptOver = () => new AppError(409, 'ATTEMPT_OVER', 'This day has already ended.');
-
 export function createGameRouter(deps: AppDeps): Router {
   const { db, now = () => new Date() } = deps;
+  const { ownedAttempt, playingAttempt } = createAttemptGuards(deps);
   const router = Router();
   router.use(createRequireAuth(deps));
-
-  // An attempt that exists and belongs to the player, whether or not it is still being played.
-  async function ownedAttempt(req: Request) {
-    const user = authedUser(req);
-    const attempt = await db.dayAttempt.findUnique({ where: { id: String(req.params.id) } });
-    if (!attempt) throw new AppError(404, 'ATTEMPT_NOT_FOUND', 'No such attempt.');
-    if (attempt.userId !== user.id) throw new AppError(403, 'NOT_YOUR_ATTEMPT', 'This attempt belongs to another player.');
-    return { user, attempt };
-  }
-
-  // Routes that change a day act on one that is still being played.
-  async function playingAttempt(req: Request) {
-    const owned = await ownedAttempt(req);
-    if (owned.attempt.status !== 'playing') throw attemptOver();
-    return owned;
-  }
+  router.use(createRansomwareRouter(deps));
 
   // The furthest day this player may start: the one after their highest passed day, never past day 5.
   router.get('/progress', async (req, res) => {
@@ -124,10 +111,9 @@ export function createGameRouter(deps: AppDeps): Router {
 
     const judgement = judgeVerdict(scenario, verdict, seconds);
 
-    // The verdict row and the attempt totals change together or not at all. Neither statement
-    // can fail on a conflict, so the transaction only ever rolls back from an AppError thrown here.
-    // Malicious attachments (ransomware) arrive with Day 4 in Phase 3.
-    const updated = await db.$transaction(async (tx) => {
+    // The verdict row, the attempt totals and any ransomware incident change together or not at all.
+    // Neither statement can fail on a conflict, so the transaction only ever rolls back from an AppError thrown here.
+    const { updated, incident } = await db.$transaction(async (tx) => {
       // The unique (attempt, scenario) index decides which of two racing verdicts counts.
       const { count } = await tx.verdict.createMany({
         data: { attemptId: attempt.id, scenarioId, verdict, seconds, ...judgement },
@@ -141,12 +127,23 @@ export function createGameRouter(deps: AppDeps): Router {
       });
       // Another request ended the day after playingAttempt() looked.
       if (!totals) throw attemptOver();
-      if (totals.breach < BREACH_LIMIT) return totals;
 
-      return tx.dayAttempt.update({
-        where: { id: attempt.id },
-        data: { breach: BREACH_LIMIT, status: 'failed', failReason: 'breach', endedAt: now() },
-      });
+      const updated =
+        totals.breach < BREACH_LIMIT
+          ? totals
+          : await tx.dayAttempt.update({
+              where: { id: attempt.id },
+              data: { breach: BREACH_LIMIT, status: 'failed', failReason: 'breach', endedAt: now() },
+            });
+
+      // Trusting an email with a malicious file locks the screen, unless the breach just ended the day.
+      // Safe and Sign in both count as trusting it.
+      const trusted = verdict === 'safe' || verdict === 'signed_in';
+      const incident =
+        trusted && scenario.maliciousAttachment && updated.status === 'playing'
+          ? await triggerIncident(tx, attempt.id, scenarioId, now())
+          : null;
+      return { updated, incident };
     });
 
     res.json({
@@ -156,6 +153,8 @@ export function createGameRouter(deps: AppDeps): Router {
       redFlags: scenario.redFlags,
       explanation: scenario.explanation,
       dayFailed: updated.status === 'failed',
+      // Only an incident that is still open has a lock screen to show.
+      ...(incident?.status === 'open' && { ransomwareIncidentId: incident.id }),
     });
   });
 
