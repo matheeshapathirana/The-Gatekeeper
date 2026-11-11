@@ -4,6 +4,7 @@ import type { DaySummary } from '@/api/game';
 import { AuthProvider } from '@/auth/AuthContext';
 import type { PublicScenario, VerdictResult } from '@/events/types';
 import { makeResult, makeScenario } from '@/mail/testFixtures';
+import { gameBus } from '@/events/gameBus';
 import { DeskPage } from './DeskPage';
 
 const rule = { emailCount: 1, arrivalSeconds: 20, clockSeconds: 180 };
@@ -27,6 +28,9 @@ let emails: Record<string, PublicScenario[]>;
 let attemptCount: number;
 // The email each new attempt serves; the browser tests swap in one with a login page.
 let scenarioFor: (attemptId: string) => PublicScenario;
+// What the ransomware routes answer; the lock screen tests swap these.
+let openReply: unknown;
+let answerReply: unknown;
 
 const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200 });
 
@@ -51,6 +55,11 @@ function fakeServer(input: RequestInfo | URL, init: RequestInit = {}): Promise<R
     return Promise.resolve(scenario ? json({ scenario }) : new Response(null, { status: 204 }));
   }
   if (path.endsWith('/verdicts')) return Promise.resolve(json(result));
+  if (method === 'POST' && /\/attachments\/[^/]+\/open$/.test(path)) return Promise.resolve(json(openReply));
+  if (method === 'POST' && /\/ransomware\/\w+\/puzzle$/.test(path)) {
+    return Promise.resolve(json({ status: 'open', image: 'data:image/png;base64,abc', triesLeft: 3, secondsLeft: 60 }));
+  }
+  if (method === 'POST' && /\/ransomware\/\w+\/answer$/.test(path)) return Promise.resolve(json(answerReply));
   if (path.endsWith('/finish')) return Promise.resolve(json(summary));
   return Promise.reject(new Error(`unexpected ${method} ${path}`));
 }
@@ -61,6 +70,8 @@ beforeEach(() => {
   emails = {};
   attemptCount = 0;
   scenarioFor = (attemptId) => makeScenario({ id: `s-${attemptId}`, subject: `Subject ${attemptId}` });
+  openReply = { malicious: true, incidentId: 'i1' };
+  answerReply = { correct: true, triesLeft: 3, status: 'solved', breach: 10, dayFailed: false };
   vi.stubGlobal('fetch', vi.fn(fakeServer));
 });
 
@@ -281,6 +292,129 @@ describe('DeskPage', () => {
       expect(screen.queryByRole('region', { name: 'Browser' })).toBeNull();
       expect(screen.getByRole('region', { name: 'Inbox' })).toBeTruthy();
       expect(verdictCalls()).toEqual([]);
+    });
+  });
+
+  describe('ransomware', () => {
+    const verdictCalls = () => calls.filter((call) => call.path.endsWith('/verdicts'));
+    const lock = () => screen.queryByRole('alertdialog');
+    const trigger = async (incidentId = 'i1') => {
+      act(() => gameBus.emit('ransomwareTriggered', { incidentId }));
+      await settle();
+    };
+
+    it('covers the desk with the lock screen and makes the desk inert', async () => {
+      await startDay();
+      expect(lock()).toBeNull();
+
+      await trigger();
+
+      expect(lock()).not.toBeNull();
+      expect(screen.getByText('Your files have been encrypted.')).toBeTruthy();
+      expect(deskWrapper()?.hasAttribute('inert')).toBe(true);
+    });
+
+    it('turns J, K, S and R off while it is open', async () => {
+      await startDay();
+      await trigger();
+
+      for (const key of ['j', 'k', 's', 'r']) fireEvent.keyDown(window, { key });
+      await settle();
+
+      expect(verdictCalls()).toEqual([]);
+    });
+
+    it('solving it removes the lock, and the clock resumes', async () => {
+      await startDay();
+      await advance(10_000);
+      await trigger();
+      expect(deskWrapper()?.hasAttribute('inert')).toBe(true);
+
+      fireEvent.change(screen.getByLabelText(/Missing digit/), { target: { value: '7' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Submit' }));
+      await settle();
+
+      expect(lock()).toBeNull();
+      expect(deskWrapper()?.hasAttribute('inert')).toBe(false);
+      expect(calls.find((call) => call.path === '/api/game/ransomware/i1/answer')?.body).toEqual({ answer: 7 });
+
+      // The clock runs again: the rest of the day still ends it with `clock`.
+      await advance(rule.clockSeconds * 1000);
+      expect(finishCalls().map((call) => call.body)).toEqual([{ reason: 'clock' }]);
+    });
+
+    it('the keys work again once it is solved', async () => {
+      await startDay();
+      await trigger();
+      fireEvent.change(screen.getByLabelText(/Missing digit/), { target: { value: '7' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Submit' }));
+      await settle();
+
+      fireEvent.keyDown(window, { key: 'j' });
+      fireEvent.keyDown(window, { key: 's' });
+      await settle();
+
+      expect(verdictCalls()).toHaveLength(1);
+    });
+
+    it('a malicious attachment click on an opened email reaches the lock screen', async () => {
+      scenarioFor = (attemptId) =>
+        makeScenario({ id: `s-${attemptId}`, subject: `Subject ${attemptId}`, attachment: { name: 'invoice.pdf.exe', sizeKb: 240 } });
+      await startDay();
+      fireEvent.click(emailRow('a1')!);
+
+      fireEvent.click(screen.getByRole('button', { name: /invoice\.pdf\.exe/ }));
+      await settle();
+
+      expect(calls.find((call) => call.path.endsWith('/open'))).toMatchObject({
+        method: 'POST',
+        path: '/api/game/attempts/a1/attachments/s-a1/open',
+      });
+      expect(lock()).not.toBeNull();
+      expect(calls.some((call) => call.path === '/api/game/ransomware/i1/puzzle')).toBe(true);
+    });
+
+    it('a harmless attachment shows its preview and no lock', async () => {
+      openReply = { malicious: false, preview: 'Payslip for May' };
+      scenarioFor = (attemptId) =>
+        makeScenario({ id: `s-${attemptId}`, subject: `Subject ${attemptId}`, attachment: { name: 'payslip.pdf', sizeKb: 90 } });
+      await startDay();
+      fireEvent.click(emailRow('a1')!);
+
+      fireEvent.click(screen.getByRole('button', { name: /payslip\.pdf/ }));
+      await settle();
+
+      expect(screen.getByText('Payslip for May')).toBeTruthy();
+      expect(lock()).toBeNull();
+    });
+
+    it('a new day removes a lock left open', async () => {
+      await startDay();
+      await trigger();
+      expect(lock()).not.toBeNull();
+
+      act(() => gameBus.emit('dayStarted', { attemptId: 'a9', day: 1, clockSeconds: 180 }));
+      await settle();
+
+      expect(lock()).toBeNull();
+    });
+
+    it('shows the next incident after the first resolves', async () => {
+      await startDay();
+      await trigger('i1');
+      await trigger('i2');
+      expect(calls.filter((call) => call.path.endsWith('/puzzle')).map((call) => call.path)).toEqual([
+        '/api/game/ransomware/i1/puzzle',
+      ]);
+
+      act(() => gameBus.emit('ransomwareResolved', { incidentId: 'i1', solved: true }));
+      await settle();
+
+      expect(lock()).not.toBeNull();
+      expect(calls.filter((call) => call.path.endsWith('/puzzle')).map((call) => call.path)).toEqual([
+        '/api/game/ransomware/i1/puzzle',
+        '/api/game/ransomware/i2/puzzle',
+      ]);
     });
   });
 });
