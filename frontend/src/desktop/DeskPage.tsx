@@ -5,6 +5,8 @@ import { useArrivals } from '@/game/useArrivals';
 import { useDayClock } from '@/game/useDayClock';
 import { useDayFlow } from '@/game/useDayFlow';
 import { MailApp } from '@/mail/MailApp';
+import { LockScreen } from '@/ransomware/LockScreen';
+import { useOpenIncident } from '@/ransomware/useOpenIncident';
 import { DayEndScreen } from './DayEndScreen';
 import { DayStartScreen } from './DayStartScreen';
 import { DesktopShell } from './DesktopShell';
@@ -21,6 +23,7 @@ export function DeskPage() {
   const { user } = useAuth();
   const browser = useBrowser();
   const browserOpen = browser.state.status !== 'closed';
+  const incidentId = useOpenIncident();
 
   const showStart = flow.phase === 'idle' || flow.phase === 'starting';
   const showEnd = flow.phase === 'ended' && flow.day !== null;
@@ -29,18 +32,21 @@ export function DeskPage() {
   return (
     <>
       {/* Behind an overlay the desk takes no focus, clicks or keys. */}
-      <div inert={showStart || showEnd} className="contents">
+      <div inert={showStart || showEnd || incidentId !== null} className="contents">
         <DesktopShell secondsLeft={flow.rule ? clock.secondsLeft : undefined}>
           {/* The browser takes the Inbox's place; the Inbox stays mounted underneath so it keeps its rows. */}
           <div hidden={browserOpen} className={browserOpen ? undefined : 'contents'}>
             {/* While `ending`, the last feedback card is still open and Esc must be able to close it. */}
-            <MailApp shortcutsEnabled={(playing || flow.phase === 'ending') && !browserOpen} />
+            <MailApp shortcutsEnabled={(playing || flow.phase === 'ending') && !browserOpen && incidentId === null} />
           </div>
           {browser.state.status !== 'closed' && (
             <BrowserApp state={browser.state} playerEmail={user?.email ?? 'you@ravenmoor.com'} onClose={browser.close} />
           )}
         </DesktopShell>
       </div>
+
+      {/* Keyed by incident: the lock screen's hook does not reset when the id changes. */}
+      {incidentId !== null && <LockScreen key={incidentId} incidentId={incidentId} />}
 
       {showStart && (
         <DayStartScreen
