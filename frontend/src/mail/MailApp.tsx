@@ -3,6 +3,7 @@ import { AppWindow } from '@/desktop/AppWindow';
 import { gameBus } from '@/events/gameBus';
 import { useGameEvent } from '@/events/useGameEvent';
 import { useVerdictSender } from '@/game/useVerdictSender';
+import { useAttachmentOpener } from '@/ransomware/useAttachmentOpener';
 import { FeedbackCard } from './FeedbackCard';
 import { Inbox } from './Inbox';
 import { unreadCount } from './inboxState';
@@ -17,6 +18,7 @@ import { useInbox } from './useInbox';
 export function MailApp({ shortcutsEnabled = true }: { shortcutsEnabled?: boolean } = {}) {
   const { state, select } = useInbox();
   useVerdictSender();
+  useAttachmentOpener();
 
   const [feedbackFor, setFeedbackFor] = useState<string | null>(null);
   useGameEvent('verdictResolved', ({ scenarioId }) => setFeedbackFor(scenarioId));

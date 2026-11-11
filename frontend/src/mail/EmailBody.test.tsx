@@ -71,11 +71,26 @@ describe('EmailBody', () => {
     expect(screen.queryByRole('link')).toBeNull();
   });
 
-  it('shows the attachment as an inert chip', () => {
-    render(<EmailBody scenario={makeScenario({ attachment: { name: 'statement.pdf', sizeKb: 120 } })} />);
-    expect(screen.getByText(/statement\.pdf/)).toBeTruthy();
-    expect(screen.queryByRole('button')).toBeNull();
-    expect(screen.queryByRole('link')).toBeNull();
+  describe('the attachment', () => {
+    const attached = makeScenario({ attachment: { name: 'statement.pdf', sizeKb: 120 } });
+
+    it('shows as a chip that cannot be opened before the email is', () => {
+      render(<EmailBody scenario={attached} />);
+      const button = screen.getByRole('button', { name: /statement\.pdf/ }) as HTMLButtonElement;
+      expect(button.disabled).toBe(true);
+      expect(screen.queryByRole('link')).toBeNull();
+    });
+
+    it('can be opened once the email is open', () => {
+      render(<EmailBody scenario={attached} openedAt={1000} />);
+      const button = screen.getByRole('button', { name: /statement\.pdf/ }) as HTMLButtonElement;
+      expect(button.disabled).toBe(false);
+    });
+
+    it('is absent from an email without one', () => {
+      render(<EmailBody scenario={makeScenario()} openedAt={1000} />);
+      expect(screen.queryByRole('button')).toBeNull();
+    });
   });
 
   describe('opening the page behind a link', () => {
