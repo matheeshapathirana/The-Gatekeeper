@@ -1,4 +1,5 @@
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
+import { BREACH_LIMIT } from '../../src/game/scoring.js';
 import { createTestContext, type TestContext } from '../helpers/app.js';
 import { answerOf, attemptWith, giveVerdict, openAttachment, seedBank } from '../helpers/game.js';
 import { loginAs } from '../helpers/users.js';
@@ -53,6 +54,28 @@ describe('attachments and the ransomware trigger', () => {
 
     expect(second.body.incidentId).toBe(first.body.incidentId);
     expect(await ctx.db.ransomwareIncident.count()).toBe(1);
+  });
+
+  it('re-opening after the incident is solved returns incidentId null', async () => {
+    const attempt = await attemptWith(ctx, userId, ids, 4);
+    const first = await openAttachment(ctx, cookie, attempt.id, malicious.id);
+    await ctx.db.ransomwareIncident.update({ where: { id: first.body.incidentId }, data: { status: 'solved' } });
+
+    const second = await openAttachment(ctx, cookie, attempt.id, malicious.id);
+
+    expect(second.status).toBe(200);
+    expect(second.body).toEqual({ malicious: true, incidentId: null });
+    expect(await ctx.db.ransomwareIncident.count()).toBe(1);
+  });
+
+  it.each(['failed', 'contained'] as const)('re-opening after the incident is %s returns incidentId null', async (status) => {
+    const attempt = await attemptWith(ctx, userId, ids, 4);
+    const first = await openAttachment(ctx, cookie, attempt.id, malicious.id);
+    await ctx.db.ransomwareIncident.update({ where: { id: first.body.incidentId }, data: { status } });
+
+    const second = await openAttachment(ctx, cookie, attempt.id, malicious.id);
+
+    expect(second.body).toEqual({ malicious: true, incidentId: null });
   });
 
   it('answers 404 NO_ATTACHMENT for an email without a file', async () => {
@@ -119,6 +142,22 @@ describe('attachments and the ransomware trigger', () => {
     expect(incident).toMatchObject({ scenarioId: malicious.id, status: 'open' });
     expect(res.body.ransomwareIncidentId).toBe(incident.id);
     expect(JSON.stringify(res.body)).not.toContain('solution');
+  });
+
+  it('a Safe verdict that pushes Breach to the limit fails the day and creates no incident', async () => {
+    const attempt = await attemptWith(ctx, userId, ids, 4);
+    await ctx.db.dayAttempt.update({
+      where: { id: attempt.id },
+      data: { breach: BREACH_LIMIT - malicious.answer.breachDamage },
+    });
+
+    const res = await giveVerdict(ctx, cookie, attempt.id, { scenarioId: malicious.id, verdict: 'safe', seconds: 4 });
+
+    expect(res.status).toBe(200);
+    expect(res.body.dayFailed).toBe(true);
+    expect(res.body.breach).toBe(BREACH_LIMIT);
+    expect(res.body).not.toHaveProperty('ransomwareIncidentId');
+    expect(await ctx.db.ransomwareIncident.count()).toBe(0);
   });
 
   it('a Safe verdict after opening returns the incident already created', async () => {
