@@ -316,4 +316,25 @@ describe('ransomware puzzle and answer', () => {
     expect(puzzle.status).toBe(401);
     expect(answer.status).toBe(401);
   });
+
+  it('a stored solution without an image is replaced by a whole new puzzle, with one Banana call', async () => {
+    const attempt = await attemptWith(ctx, userId, [malicious.id], 4);
+    const { id: incidentId } = await ctx.db.ransomwareIncident.create({
+      data: { attemptId: attempt.id, scenarioId: malicious.id, solution: 7, deadlineAt: new Date(ctx.clock.current.getTime() + 60_000) },
+    });
+    ctx.puzzles.next = { imageBase64: 'QUFBQQ==', solution: 3 };
+    // A /puzzle that never stores what Banana returns would ask forever; stop it after a few calls.
+    const getPuzzle = ctx.puzzles.getPuzzle.bind(ctx.puzzles);
+    ctx.puzzles.getPuzzle = async () => {
+      if (ctx.puzzles.calls >= 3) throw new Error('asked Banana too often');
+      return getPuzzle();
+    };
+
+    const res = await requestPuzzle(ctx, cookie, incidentId);
+
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ status: 'open', image: 'data:image/png;base64,QUFBQQ==' });
+    expect(ctx.puzzles.calls).toBe(1);
+    expect(await incidentRow(incidentId)).toMatchObject({ solution: 3, puzzleImage: 'QUFBQQ==' });
+  });
 });

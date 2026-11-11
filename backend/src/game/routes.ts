@@ -169,13 +169,20 @@ export function createGameRouter(deps: AppDeps): Router {
       return;
     }
 
-    // A day cannot end while a lock screen is up. One whose deadline has passed fails the day instead.
-    const open = await db.ransomwareIncident.findFirst({ where: { attemptId: attempt.id, status: 'open' } });
-    if (open) {
-      const incident = await expireIfDue(db, open, now());
-      if (incident.status === 'open') throw new AppError(409, 'INCIDENT_OPEN', 'Deal with the ransomware incident first.');
-      res.json(await attemptSummary(db, await db.dayAttempt.findUniqueOrThrow({ where: { id: attempt.id } })));
-      return;
+    // A day cannot end while a lock screen is up. An incident whose deadline has passed fails the day instead;
+    // one solved by a racing answer no longer blocks, and the normal checks below decide.
+    const open = await db.ransomwareIncident.findMany({ where: { attemptId: attempt.id, status: 'open' } });
+    if (open.length > 0) {
+      const incidents = [];
+      for (const incident of open) incidents.push(await expireIfDue(db, incident, now()));
+      const current = await db.dayAttempt.findUniqueOrThrow({ where: { id: attempt.id } });
+      if (current.status !== 'playing') {
+        res.json(await attemptSummary(db, current));
+        return;
+      }
+      if (incidents.some(({ status }) => status === 'open')) {
+        throw new AppError(409, 'INCIDENT_OPEN', 'Deal with the ransomware incident first.');
+      }
     }
 
     const { emailCount, clockSeconds } = dayRules[attempt.day as Day];

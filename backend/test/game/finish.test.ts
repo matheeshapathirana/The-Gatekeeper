@@ -1,4 +1,4 @@
-import { afterAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createTestContext, type TestContext } from '../helpers/app.js';
 import { answerOf, attemptWith, finishAttempt, openAttachment, seedBank, startDay } from '../helpers/game.js';
 import { loginAs } from '../helpers/users.js';
@@ -12,6 +12,9 @@ describe('POST /api/game/attempts/:id/finish', () => {
     ctx = await createTestContext();
     await seedBank(ctx);
     ({ cookie, user: { id: userId } } = await loginAs(ctx));
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
   afterAll(async () => {
     await ctx.close();
@@ -285,6 +288,70 @@ describe('POST /api/game/attempts/:id/finish', () => {
       const row = await ctx.db.dayAttempt.findUniqueOrThrow({ where: { id: attempt.id } });
       expect(row).toMatchObject({ status: 'failed', failReason: 'ransomware' });
       expect(row.endedAt).not.toBeNull();
+      expect((await finishAttempt(ctx, cookie, attempt.id, { reason: 'all_decided' })).body).toEqual(res.body);
+    });
+
+    it('with two open incidents, one live and one past its deadline, the expired one fails the day and finish returns that summary', async () => {
+      const attempt = await day4Attempt();
+      await decideAll(attempt.id);
+      const other = await ctx.db.attemptScenario.findFirstOrThrow({
+        where: { attemptId: attempt.id, scenarioId: { not: malicious.id } },
+      });
+      // The live one first, so a lookup that reads only one incident finds it.
+      await ctx.db.ransomwareIncident.create({
+        data: { attemptId: attempt.id, scenarioId: other.scenarioId, deadlineAt: new Date(ctx.clock.current.getTime() + 60_000) },
+      });
+      await ctx.db.ransomwareIncident.create({
+        data: { attemptId: attempt.id, scenarioId: malicious.id, deadlineAt: new Date(ctx.clock.current.getTime() - 1000) },
+      });
+
+      const res = await finishAttempt(ctx, cookie, attempt.id, { reason: 'all_decided' });
+
+      expect(res.status).toBe(200);
+      expect(res.body).toMatchObject({ status: 'failed', failReason: 'ransomware' });
+      expect(await ctx.db.dayAttempt.findUniqueOrThrow({ where: { id: attempt.id } })).toMatchObject({
+        status: 'failed',
+        failReason: 'ransomware',
+      });
+      expect((await finishAttempt(ctx, cookie, attempt.id, { reason: 'all_decided' })).body).toEqual(res.body);
+    });
+
+    // A correct answer wins the race against the expiry: finish reads the incident as open and past its
+    // deadline, but by the time it would fail it the incident is solved and the day is still being played.
+    async function solvedDuringFinish(attemptId: string) {
+      const incident = await ctx.db.ransomwareIncident.create({
+        data: { attemptId, scenarioId: malicious.id, deadlineAt: new Date(ctx.clock.current.getTime() - 1000) },
+      });
+      const transaction = ctx.db.$transaction.bind(ctx.db);
+      return vi.spyOn(ctx.db, '$transaction').mockImplementationOnce((async (...args: Parameters<typeof transaction>) => {
+        await ctx.db.ransomwareIncident.update({ where: { id: incident.id }, data: { status: 'solved' } });
+        return transaction(...args);
+      }) as never);
+    }
+
+    it('an incident solved during finish falls through to the normal checks, which pass a fully decided day', async () => {
+      const attempt = await day4Attempt();
+      await decideAll(attempt.id);
+      const raced = await solvedDuringFinish(attempt.id);
+
+      const res = await finishAttempt(ctx, cookie, attempt.id, { reason: 'all_decided' });
+
+      expect(raced).toHaveBeenCalled();
+      expect(res.status).toBe(200);
+      expect(res.body.status).toBe('passed');
+      expect((await ctx.db.dayAttempt.findUniqueOrThrow({ where: { id: attempt.id } })).status).toBe('passed');
+    });
+
+    it('an incident solved during finish does not pass a day with undecided emails', async () => {
+      const attempt = await day4Attempt();
+      const raced = await solvedDuringFinish(attempt.id);
+
+      const res = await finishAttempt(ctx, cookie, attempt.id, { reason: 'all_decided' });
+
+      expect(raced).toHaveBeenCalled();
+      expect(res.status).toBe(409);
+      expect(res.body.error.code).toBe('NOT_ALL_DECIDED');
+      expect((await ctx.db.dayAttempt.findUniqueOrThrow({ where: { id: attempt.id } })).status).toBe('playing');
     });
 
     it('a solved incident lets the clock finish 30 seconds early', async () => {
