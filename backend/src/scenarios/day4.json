@@ -12,7 +12,7 @@
       "attachment": {
         "name": "invoice.pdf.exe",
         "sizeKb": 412,
-        "preview": "Invoice 88412 from Hallam Print Ltd. Amount due: 14,800. Payment due immediately."
+        "preview": "Invoice 88412 from Hallam Print Ltd. Amount due: GBP 14,800. Payment due immediately."
       }
     },
     "answer": {
@@ -119,7 +119,7 @@
     "public": {
       "sender": { "name": "Alan Whitcombe, Chief Executive", "address": "alan.whitcombe@ravenmoor-ceo.com" },
       "subject": "Confidential task, reply before 15:00",
-      "body": "{displayName},\n\nI am in a board meeting and cannot call. I need five 100 gift cards for a client by 15:00 today. Buy them from the shop on campus, scratch off the codes and reply with photos. I will repay you tomorrow. Keep this between us until it is done.\n\nAlan",
+      "body": "{displayName},\n\nI am in a board meeting and cannot call. I need five 100-pound gift cards for a client by 15:00 today. Buy them from the shop on campus, scratch off the codes and reply with photos. I will repay you tomorrow. Keep this between us until it is done.\n\nAlan",
       "links": [],
       "attachment": null
     },
