@@ -2,7 +2,7 @@ import type { Express } from 'express';
 import { createApp } from '../../src/app.js';
 import { loadConfig, type Config } from '../../src/config.js';
 import { createDbClient, type DbClient } from '../../src/db/client.js';
-import { RecordingEmailSender } from './fakes.js';
+import { FakePuzzleProvider, RecordingEmailSender } from './fakes.js';
 
 export interface TestClock {
   current: Date;
@@ -15,6 +15,7 @@ export interface TestContext {
   config: Config;
   clock: TestClock;
   email: RecordingEmailSender;
+  puzzles: FakePuzzleProvider;
   close(): Promise<void>;
 }
 
@@ -63,7 +64,9 @@ export async function createTestContext(): Promise<TestContext> {
 
   const email = new RecordingEmailSender();
 
-  const app = createApp({ db, config, email, now: () => clock.current });
+  const puzzles = new FakePuzzleProvider();
+
+  const app = createApp({ db, config, email, puzzles, now: () => clock.current });
 
   return {
     app,
@@ -71,6 +74,7 @@ export async function createTestContext(): Promise<TestContext> {
     config,
     clock,
     email,
+    puzzles,
     async close() {
       sharedDb = undefined;
       await db.$disconnect();
