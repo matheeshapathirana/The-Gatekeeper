@@ -15,6 +15,9 @@ export function feedbackCopy(verdict: Verdict, correct: boolean): FeedbackCopy {
   if (reported) {
     return { heading: 'FALSE ALARM', sentence: 'That email was genuine, so reporting it cost you points.', tone: 'bad' };
   }
+  if (verdict === 'signed_in') {
+    return { heading: 'YOU GOT PHISHED', sentence: 'That page was fake, and you signed in.', tone: 'bad' };
+  }
   return { heading: 'YOU GOT PHISHED', sentence: 'That email was phishing, and you trusted it.', tone: 'bad' };
 }
 

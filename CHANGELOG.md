@@ -6,6 +6,12 @@ All notable changes to The Gatekeeper are recorded here. The format follows [Kee
 
 ### Added
 
+- **Browser app** (roadmap Phase 2, "Browser app"): Day 3's fake login pages open in an in-game browser.
+  - Clicking the link of a `login_page` email (Day 3 on) emits the new `linkOpened` event (`scenarioId`, `page`, `openedAt`, `decided`); every other link stays hover-only, since the server accepts Sign in on login pages only.
+  - `frontend/src/browser/`: `BrowserApp` takes the Inbox's place on `/desk` while open (the Inbox stays mounted underneath). Its address bar shows the whole URL with the host in bold, never cut short, and a "Not secure" badge or a padlock; the page shows the brand, the title and read-only, pre-filled fields, so the player never types real details.
+  - **Sign in** sends `signed_in` (counts as Safe) and **REPORT PHISHING** sends `report`, through the shared `decideAt` with the same seconds clamp as the reading pane. A double click sends one verdict; a retryable failure re-enables the buttons with "Couldn't send your answer. Try again."
+  - When the result arrives the browser closes and the Inbox shows the feedback card; signing in on a fake page reads "That page was fake, and you signed in."
+  - Esc or the tab's × closes it without a verdict and hands focus back to the link; J / K / S / R are off while it is open; a new day or the end of the day closes it.
 - **Day flow** (roadmap Phase 2, "Day flow"): Days 1 to 3 are playable end to end on `/desk`.
   - `GET /api/game/progress` returns the highest day the player may start (one past their best passed day). `POST /api/game/attempts/:id/finish` (`clock` or `all_decided`) checks the clock really ran out (`409 TOO_EARLY`) or every email was decided (`409 NOT_ALL_DECIDED`), closes the attempt as passed, and returns its summary: score, Breach, correct, decided, total and missed. A finished attempt returns its summary unchanged.
   - `useDayClock`: a pausable clock that counts only time while the tab is visible (`visibilitychange`) and emits `dayEnded` with reason `clock`. Each tick adds at most 5 s.
