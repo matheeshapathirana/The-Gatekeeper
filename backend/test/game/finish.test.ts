@@ -1,16 +1,17 @@
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { createTestContext, type TestContext } from '../helpers/app.js';
-import { finishAttempt, seedBank, startDay } from '../helpers/game.js';
+import { answerOf, attemptWith, finishAttempt, openAttachment, seedBank, startDay } from '../helpers/game.js';
 import { loginAs } from '../helpers/users.js';
 
 describe('POST /api/game/attempts/:id/finish', () => {
   let ctx: TestContext;
   let cookie: string;
+  let userId: number;
 
   beforeEach(async () => {
     ctx = await createTestContext();
     await seedBank(ctx);
-    ({ cookie } = await loginAs(ctx));
+    ({ cookie, user: { id: userId } } = await loginAs(ctx));
   });
   afterAll(async () => {
     await ctx.close();
@@ -219,5 +220,104 @@ describe('POST /api/game/attempts/:id/finish', () => {
     expect(b.status).toBe(200);
     expect(a.body).toEqual(b.body);
     expect(a.body.status).toBe('passed');
+  });
+
+  describe('ransomware incidents', () => {
+    const malicious = answerOf('d4-vc-invoice');
+
+    // A day 4 attempt serving ten emails, the malicious one among them, started at the current fake time.
+    async function day4Attempt() {
+      const others = await ctx.db.scenario.findMany({ where: { day: 4, id: { not: malicious.id } }, take: 9, orderBy: { id: 'asc' } });
+      const attempt = await attemptWith(ctx, userId, [malicious.id, ...others.map((s) => s.id)], 4);
+      return ctx.db.dayAttempt.update({ where: { id: attempt.id }, data: { startedAt: ctx.clock.current } });
+    }
+
+    const decideAll = (attemptId: string) =>
+      ctx.db.attemptScenario
+        .findMany({ where: { attemptId } })
+        .then((slots) =>
+          ctx.db.verdict.createMany({
+            data: slots.map(({ scenarioId }) => ({
+              attemptId,
+              scenarioId,
+              verdict: 'safe' as const,
+              correct: true,
+              seconds: 5,
+              scoreDelta: 100,
+              breachDelta: 0,
+            })),
+          }),
+        );
+
+    const incidentWith = (attemptId: string, status: 'open' | 'contained' | 'solved' | 'failed') =>
+      ctx.db.ransomwareIncident.create({
+        data: {
+          attemptId,
+          scenarioId: malicious.id,
+          status,
+          deadlineAt: new Date(ctx.clock.current.getTime() + 60_000),
+        },
+      });
+
+    it('finish is refused while an incident is open', async () => {
+      const attempt = await day4Attempt();
+      await decideAll(attempt.id);
+      const opened = await openAttachment(ctx, cookie, attempt.id, malicious.id);
+      expect(opened.status).toBe(200);
+
+      const res = await finishAttempt(ctx, cookie, attempt.id, { reason: 'all_decided' });
+
+      expect(res.status).toBe(409);
+      expect(res.body.error.code).toBe('INCIDENT_OPEN');
+      expect((await ctx.db.dayAttempt.findUniqueOrThrow({ where: { id: attempt.id } })).status).toBe('playing');
+    });
+
+    it('finish after the deadline fails the day instead', async () => {
+      const attempt = await day4Attempt();
+      await decideAll(attempt.id);
+      await openAttachment(ctx, cookie, attempt.id, malicious.id);
+      ctx.clock.advance(60_000);
+
+      const res = await finishAttempt(ctx, cookie, attempt.id, { reason: 'all_decided' });
+
+      expect(res.status).toBe(200);
+      expect(res.body).toMatchObject({ status: 'failed', failReason: 'ransomware' });
+      const row = await ctx.db.dayAttempt.findUniqueOrThrow({ where: { id: attempt.id } });
+      expect(row).toMatchObject({ status: 'failed', failReason: 'ransomware' });
+      expect(row.endedAt).not.toBeNull();
+    });
+
+    it('a solved incident lets the clock finish 30 seconds early', async () => {
+      const attempt = await day4Attempt();
+      await incidentWith(attempt.id, 'solved');
+      ctx.clock.advance((240 - 30) * 1000);
+
+      const res = await finishAttempt(ctx, cookie, attempt.id, { reason: 'clock' });
+
+      expect(res.status).toBe(200);
+      expect(res.body.status).toBe('passed');
+    });
+
+    it('without a solved incident the same moment is still too early', async () => {
+      const attempt = await day4Attempt();
+      await incidentWith(attempt.id, 'contained');
+      ctx.clock.advance((240 - 30) * 1000);
+
+      const res = await finishAttempt(ctx, cookie, attempt.id, { reason: 'clock' });
+
+      expect(res.status).toBe(409);
+      expect(res.body.error.code).toBe('TOO_EARLY');
+    });
+
+    it.each(['contained', 'failed'] as const)('a %s incident does not block finish', async (status) => {
+      const attempt = await day4Attempt();
+      await decideAll(attempt.id);
+      await incidentWith(attempt.id, status);
+
+      const res = await finishAttempt(ctx, cookie, attempt.id, { reason: 'all_decided' });
+
+      expect(res.status).toBe(200);
+      expect(res.body.status).toBe('passed');
+    });
   });
 });

@@ -5,7 +5,7 @@ import { AppError } from '../errors.js';
 import { parseBody } from '../validate.js';
 import { dayRules, type Day } from './dayRules.js';
 import { attemptOver, createAttemptGuards } from './guards.js';
-import { triggerIncident } from './incidents.js';
+import { expireIfDue, SOLVED_CLOCK_BONUS_SECONDS, triggerIncident } from './incidents.js';
 import { createRansomwareRouter } from './ransomwareRoutes.js';
 import { pickScenarios, toPublicScenario } from './publicScenario.js';
 import { finishAttemptSchema, startAttemptSchema, verdictSchema } from './schemas.js';
@@ -169,12 +169,26 @@ export function createGameRouter(deps: AppDeps): Router {
       return;
     }
 
+    // A day cannot end while a lock screen is up. One whose deadline has passed fails the day instead.
+    const open = await db.ransomwareIncident.findFirst({ where: { attemptId: attempt.id, status: 'open' } });
+    if (open) {
+      const incident = await expireIfDue(db, open, now());
+      if (incident.status === 'open') throw new AppError(409, 'INCIDENT_OPEN', 'Deal with the ransomware incident first.');
+      res.json(await attemptSummary(db, await db.dayAttempt.findUniqueOrThrow({ where: { id: attempt.id } })));
+      return;
+    }
+
     const { emailCount, clockSeconds } = dayRules[attempt.day as Day];
     if (reason === 'all_decided') {
       const decided = await db.verdict.count({ where: { attemptId: attempt.id } });
       if (decided !== emailCount) throw new AppError(409, 'NOT_ALL_DECIDED', 'Some emails are still waiting for a decision.');
-    } else if (now().getTime() - attempt.startedAt.getTime() < clockSeconds * 1000 - CLOCK_TOLERANCE_MS) {
-      throw new AppError(409, 'TOO_EARLY', 'The day is not over yet.');
+    } else {
+      // Every incident the player solved shortens the day by its clock bonus.
+      const solved = await db.ransomwareIncident.count({ where: { attemptId: attempt.id, status: 'solved' } });
+      const requiredMs = (clockSeconds - solved * SOLVED_CLOCK_BONUS_SECONDS) * 1000 - CLOCK_TOLERANCE_MS;
+      if (now().getTime() - attempt.startedAt.getTime() < requiredMs) {
+        throw new AppError(409, 'TOO_EARLY', 'The day is not over yet.');
+      }
     }
 
     // Only one of two simultaneous finishes matches a playing row; the other reads the winner's result.
