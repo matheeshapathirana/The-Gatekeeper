@@ -61,8 +61,15 @@ export type GameEvents = {
   /** The player dismissed the feedback card for this email. */
   feedbackClosed: { scenarioId: string };
   breachChanged: { breach: number };
+  /** The attachment chip was clicked; the attachment opener asks the server what is inside. */
+  attachmentOpened: { scenarioId: string };
+  /** A harmless attachment was opened; the chip shows its preview. */
+  attachmentPreviewed: { scenarioId: string; preview: string };
+  /** Opening the attachment failed; the chip shows the message. */
+  attachmentFailed: { scenarioId: string; message: string };
   ransomwareTriggered: { incidentId: string };
-  ransomwareResolved: { incidentId: string; solved: boolean };
+  /** `contained` means the Banana service was unavailable: no penalty, the day goes on. */
+  ransomwareResolved: { incidentId: string; solved: boolean; contained?: boolean };
   dayEnded: { reason: DayEndReason };
   leaderboardUpdated: { entries: LeaderboardEntry[] };
 };
