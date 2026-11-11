@@ -38,6 +38,10 @@ export function giveVerdict(ctx: TestContext, cookie: string, attemptId: string,
   return request(ctx.app).post(`/api/game/attempts/${attemptId}/verdicts`).set('Cookie', cookie).send(body);
 }
 
+export function openAttachment(ctx: TestContext, cookie: string, attemptId: string, scenarioId: string) {
+  return request(ctx.app).post(`/api/game/attempts/${attemptId}/attachments/${scenarioId}/open`).set('Cookie', cookie);
+}
+
 export function finishAttempt(ctx: TestContext, cookie: string, attemptId: string, body: object) {
   return request(ctx.app).post(`/api/game/attempts/${attemptId}/finish`).set('Cookie', cookie).send(body);
 }
