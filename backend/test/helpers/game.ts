@@ -38,6 +38,19 @@ export function giveVerdict(ctx: TestContext, cookie: string, attemptId: string,
   return request(ctx.app).post(`/api/game/attempts/${attemptId}/verdicts`).set('Cookie', cookie).send(body);
 }
 
+export function openAttachment(ctx: TestContext, cookie: string, attemptId: string, scenarioId: string) {
+  return request(ctx.app).post(`/api/game/attempts/${attemptId}/attachments/${scenarioId}/open`).set('Cookie', cookie);
+}
+
+export function requestPuzzle(ctx: TestContext, cookie: string, incidentId: string) {
+  return request(ctx.app).post(`/api/game/ransomware/${incidentId}/puzzle`).set('Cookie', cookie);
+}
+
+// `answer` is unknown so tests can send values the schema must reject.
+export function answerPuzzle(ctx: TestContext, cookie: string, incidentId: string, answer: unknown) {
+  return request(ctx.app).post(`/api/game/ransomware/${incidentId}/answer`).set('Cookie', cookie).send({ answer });
+}
+
 export function finishAttempt(ctx: TestContext, cookie: string, attemptId: string, body: object) {
   return request(ctx.app).post(`/api/game/attempts/${attemptId}/finish`).set('Cookie', cookie).send(body);
 }

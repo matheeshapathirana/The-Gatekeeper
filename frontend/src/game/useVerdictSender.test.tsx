@@ -19,7 +19,7 @@ beforeEach(() => {
   log = [];
   fetchMock = vi.fn();
   vi.stubGlobal('fetch', fetchMock);
-  unsubscribe = (['verdictResolved', 'breachChanged', 'dayEnded', 'verdictFailed'] as const).map((type) =>
+  unsubscribe = (['verdictResolved', 'breachChanged', 'ransomwareTriggered', 'dayEnded', 'verdictFailed'] as const).map((type) =>
     gameBus.on(type, ((payload: never) => log.push([type, payload] as Logged)) as never),
   );
 });
@@ -71,6 +71,31 @@ describe('useVerdictSender', () => {
     await vi.waitFor(() => expect(log).toHaveLength(3));
 
     expect(log[2]).toEqual(['dayEnded', { reason: 'breach' }]);
+  });
+
+  it('announces the ransomware incident after the verdict and the breach', async () => {
+    const result = makeResult({ breach: 5, ransomwareIncidentId: 'i1' });
+    fetchMock.mockResolvedValue(json(result));
+    renderHook(() => useVerdictSender());
+    startDay();
+    decide();
+    await vi.waitFor(() => expect(log).toHaveLength(3));
+
+    expect(log).toEqual([
+      ['verdictResolved', { scenarioId: 's1', result }],
+      ['breachChanged', { breach: 5 }],
+      ['ransomwareTriggered', { incidentId: 'i1' }],
+    ]);
+  });
+
+  it('announces no incident when the result has none', async () => {
+    fetchMock.mockResolvedValue(json(makeResult()));
+    renderHook(() => useVerdictSender());
+    startDay();
+    decide();
+    await vi.waitFor(() => expect(log).toHaveLength(2));
+
+    expect(log.map(([type]) => type)).not.toContain('ransomwareTriggered');
   });
 
   it('ALREADY_DECIDED is not retryable', async () => {

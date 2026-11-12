@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { gameBus } from '@/events/gameBus';
 import type { PublicScenario } from '@/events/types';
+import { AttachmentChip } from './AttachmentChip';
 
 type Link = PublicScenario['links'][number];
 
@@ -47,7 +48,7 @@ export interface EmailBodyProps {
   decided?: boolean;
 }
 
-/** The email's text with its links, plus the attachment as a chip that does nothing yet. */
+/** The email's text with its links, plus the attachment as a chip that opens once the email is open. */
 export function EmailBody({ scenario, openedAt = null, decided = false }: EmailBodyProps) {
   const links = new Map(scenario.links.map((link) => [link.id, link]));
 
@@ -81,11 +82,14 @@ export function EmailBody({ scenario, openedAt = null, decided = false }: EmailB
       </div>
 
       {scenario.attachment && (
-        <div className="flex w-fit items-center gap-2 rounded-[10px] border-2 border-ink bg-paper px-3 py-2 text-[14px] font-bold text-ink">
-          <span aria-hidden="true">📎</span>
-          {scenario.attachment.name}
-          <span className="font-normal text-muted">({scenario.attachment.sizeKb} KB)</span>
-        </div>
+        // Keyed by email, so one email's preview or error never shows under another's chip.
+        <AttachmentChip
+          key={scenario.id}
+          scenarioId={scenario.id}
+          name={scenario.attachment.name}
+          sizeKb={scenario.attachment.sizeKb}
+          enabled={openedAt !== null}
+        />
       )}
     </div>
   );
