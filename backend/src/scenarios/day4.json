@@ -1,1 +1,322 @@
-[]
+[
+  {
+    "id": "d4-vc-invoice",
+    "day": 4,
+    "kind": "email",
+    "category": "attachments",
+    "public": {
+      "sender": { "name": "Office of the Vice-Chancellor", "address": "vc.office@ravenmoor-executive.com" },
+      "subject": "URGENT: supplier invoice must be paid within 1 hour",
+      "body": "{displayName},\n\nA supplier is threatening to cancel our contract. The invoice is attached. Open it, check the amount and arrange payment within 1 hour. I am in meetings all day, so do not reply with questions.\n\nThe Vice-Chancellor",
+      "links": [],
+      "attachment": {
+        "name": "invoice.pdf.exe",
+        "sizeKb": 412,
+        "preview": "Invoice 88412 from Hallam Print Ltd. Amount due: GBP 14,800. Payment due immediately."
+      }
+    },
+    "answer": {
+      "isPhishing": true,
+      "breachDamage": 25,
+      "maliciousAttachment": true,
+      "redFlags": [
+        { "category": "attachments", "text": "invoice.pdf.exe ends in .exe: it is a program pretending to be a PDF." },
+        { "category": "pressure", "text": "A 1-hour deadline from the most senior person, with no chance to ask questions." },
+        { "category": "sender", "text": "ravenmoor-executive.com is not a Ravenmoor domain; staff use @ravenmoor.com." }
+      ],
+      "explanation": "The attachment is invoice.pdf.exe, and the real file type is the last extension. A PDF never ends in .exe. Urgent orders from a senior name are a classic way to rush you into opening it."
+    }
+  },
+  {
+    "id": "d4-courier-zip",
+    "day": 4,
+    "kind": "email",
+    "category": "attachments",
+    "public": {
+      "sender": { "name": "ParcelNow Delivery", "address": "noreply@parcelnow-track.net" },
+      "subject": "Your parcel could not be delivered",
+      "body": "Dear customer,\n\nWe tried to deliver your parcel today but nobody was available. Print the attached delivery label and show it at your local depot within 24 hours, or the parcel will be returned to the sender.\n\nParcelNow Delivery",
+      "links": [],
+      "attachment": {
+        "name": "delivery_label_4471.zip",
+        "sizeKb": 238,
+        "preview": "Delivery label 4471. Please present this at the depot."
+      }
+    },
+    "answer": {
+      "isPhishing": true,
+      "breachDamage": 25,
+      "maliciousAttachment": true,
+      "redFlags": [
+        { "category": "attachments", "text": "A label should be a PDF or a link, not a .zip from a company you did not order from." },
+        { "category": "sender", "text": "You never used ParcelNow, and the greeting is \"Dear customer\", not your name." },
+        { "category": "pressure", "text": "A 24-hour limit before your parcel is sent back." }
+      ],
+      "explanation": "A .zip from a sender you have never dealt with is the deciding clue. Zip files can hide programs inside. If you were not expecting a parcel, ignore the message and do not open the file."
+    }
+  },
+  {
+    "id": "d4-macro-report",
+    "day": 4,
+    "kind": "email",
+    "category": "attachments",
+    "public": {
+      "sender": { "name": "Daniel Frost", "address": "daniel.frost@ravenmoor.co" },
+      "subject": "Q3 budget report for your sign-off",
+      "body": "Hi {displayName},\n\nThe Q3 budget report is attached. The figures will not show at first: when Word asks, click \"Enable Content\" and then \"Enable macros\" so the tables load. I need your sign-off today.\n\nThanks,\nDaniel Frost\nFinance",
+      "links": [],
+      "attachment": {
+        "name": "Q3_budget_report.docm",
+        "sizeKb": 96,
+        "preview": "Q3 budget report. Department totals, variance table and sign-off page."
+      }
+    },
+    "answer": {
+      "isPhishing": true,
+      "breachDamage": 25,
+      "maliciousAttachment": true,
+      "redFlags": [
+        { "category": "attachments", "text": "A report that needs \"Enable macros\" before it will show anything." },
+        { "category": "sender", "text": "ravenmoor.co is missing the m: staff use @ravenmoor.com." },
+        { "category": "pressure", "text": "It needs your sign-off today." }
+      ],
+      "explanation": "A document that asks you to enable macros is the deciding clue. Genuine reports show their content without it. Macros run code, which attackers use to install ransomware. The sender address also ends in .co, not .com."
+    }
+  },
+  {
+    "id": "d4-voicemail-html",
+    "day": 4,
+    "kind": "email",
+    "category": "attachments",
+    "public": {
+      "sender": { "name": "Ravenmoor Voicemail", "address": "voicemail@ravenmoor-voice.net" },
+      "subject": "New voicemail (0:42) from an unknown number",
+      "body": "Hi {displayName},\n\nYou have a new voicemail, 42 seconds long, received at {time}. Open the attached file in your browser to listen. Messages are deleted from the server after 24 hours.\n\nRavenmoor Voicemail",
+      "links": [],
+      "attachment": {
+        "name": "voicemail_0932.html",
+        "sizeKb": 18,
+        "preview": "Voicemail player. Duration 0:42. Caller: unknown number."
+      }
+    },
+    "answer": {
+      "isPhishing": true,
+      "breachDamage": 25,
+      "maliciousAttachment": true,
+      "redFlags": [
+        { "category": "attachments", "text": "A voicemail should be audio or a message in the phone system, not an .html web page." },
+        { "category": "sender", "text": "ravenmoor-voice.net is not a Ravenmoor domain." },
+        { "category": "pressure", "text": "The message will be deleted in 24 hours." }
+      ],
+      "explanation": "An .html attachment is the deciding clue. It opens as a web page that can run code or ask for your password. Real voicemail notices do not send a web page, and they do not come from ravenmoor-voice.net."
+    }
+  },
+  {
+    "id": "d4-ceo-gift-cards",
+    "day": 4,
+    "kind": "email",
+    "category": "pressure",
+    "public": {
+      "sender": { "name": "Alan Whitcombe, Chief Executive", "address": "alan.whitcombe@ravenmoor-ceo.com" },
+      "subject": "Confidential task, reply before 15:00",
+      "body": "{displayName},\n\nI am in a board meeting and cannot call. I need five 100-pound gift cards for a client by 15:00 today. Buy them from the shop on campus, scratch off the codes and reply with photos. I will repay you tomorrow. Keep this between us until it is done.\n\nAlan",
+      "links": [],
+      "attachment": null
+    },
+    "answer": {
+      "isPhishing": true,
+      "breachDamage": 25,
+      "maliciousAttachment": false,
+      "redFlags": [
+        { "category": "pressure", "text": "A deadline today, an authority figure and a request for secrecy." },
+        { "category": "sender", "text": "The address is ravenmoor-ceo.com, not @ravenmoor.com." },
+        { "category": "pressure", "text": "Gift card codes cannot be traced or refunded, and no real task is paid that way." }
+      ],
+      "explanation": "A senior name demanding secret gift cards by a deadline is the deciding clue. Real executives do not ask staff to buy codes with their own money. Check by calling them on a number you already know."
+    }
+  },
+  {
+    "id": "d4-it-password-expiry",
+    "day": 4,
+    "kind": "email",
+    "category": "sender",
+    "public": {
+      "sender": { "name": "IT Service Desk", "address": "servicedesk@it-ravenmoor.com" },
+      "subject": "Your password expires in 2 hours",
+      "body": "Hi {displayName},\n\nYour Ravenmoor password expires today at 17:00. After that you will be locked out of email and files. Keep your current password by confirming it here:\n\n{{link:keep}}\n\nIT Service Desk",
+      "links": [
+        { "id": "keep", "text": "Keep my password", "href": "https://it-ravenmoor.com/password", "page": null }
+      ],
+      "attachment": null
+    },
+    "answer": {
+      "isPhishing": true,
+      "breachDamage": 25,
+      "maliciousAttachment": false,
+      "redFlags": [
+        { "category": "sender", "text": "The Service Desk is it.ravenmoor.com. This address is it-ravenmoor.com, with a hyphen." },
+        { "category": "links", "text": "The link goes to it-ravenmoor.com, not a Ravenmoor domain." },
+        { "category": "pressure", "text": "A 2-hour lockout threat." }
+      ],
+      "explanation": "The sender domain it-ravenmoor.com swaps a dot for a hyphen. The Rulebook says the real desk is it.ravenmoor.com and never asks you to confirm your password. A lockout threat is meant to stop you checking."
+    }
+  },
+  {
+    "id": "d4-bank-detail-change",
+    "day": 4,
+    "kind": "email",
+    "category": "pressure",
+    "public": {
+      "sender": { "name": "Accounts Payable", "address": "payments@ravenmoor-finance.com" },
+      "subject": "Supplier bank details changed, update before 16:00",
+      "body": "Hi {displayName},\n\nHallam Print has moved banks. The payment run closes at 16:00 today, so please update their record to the new account below and confirm by reply. Do not phone the supplier, their lines are down for the migration.\n\nSort code 40-22-18\nAccount 70419263\n\nAccounts Payable",
+      "links": [],
+      "attachment": null
+    },
+    "answer": {
+      "isPhishing": true,
+      "breachDamage": 25,
+      "maliciousAttachment": false,
+      "redFlags": [
+        { "category": "pressure", "text": "A payment deadline of 16:00 today, and an order not to phone the supplier." },
+        { "category": "sender", "text": "ravenmoor-finance.com is not accounts.ravenmoor.com, the real Accounts domain." },
+        { "category": "pressure", "text": "A change to bank details sent only by email, with no way to confirm it." }
+      ],
+      "explanation": "Being told not to verify is the deciding clue. Criminals use bank detail changes to redirect payments. Always confirm by phoning the supplier on a number you already hold, and note the sender is not accounts.ravenmoor.com."
+    }
+  },
+  {
+    "id": "d4-hr-payslip",
+    "day": 4,
+    "kind": "email",
+    "category": "attachments",
+    "public": {
+      "sender": { "name": "Ravenmoor HR", "address": "hr@ravenmoor.com" },
+      "subject": "Your October payslip is ready",
+      "body": "Hi {displayName},\n\nYour October payslip is now available on the staff portal. For your security we never attach payslips or send links to them. Please sign in to the staff portal yourself, as you normally do, to view it.\n\nRavenmoor HR",
+      "links": [],
+      "attachment": null
+    },
+    "answer": {
+      "isPhishing": false,
+      "breachDamage": 25,
+      "maliciousAttachment": false,
+      "redFlags": [],
+      "explanation": "It comes from hr@ravenmoor.com, has no attachment and no link, and tells you to sign in to the portal yourself. Nothing here asks you to open or click anything, so there is nothing to exploit."
+    }
+  },
+  {
+    "id": "d4-timetable-pdf",
+    "day": 4,
+    "kind": "email",
+    "category": "attachments",
+    "public": {
+      "sender": { "name": "Timetabling Office", "address": "timetabling@ravenmoor.com" },
+      "subject": "Draft spring timetable, as discussed on Monday",
+      "body": "Hi {displayName},\n\nAs promised after Monday's planning call, the draft spring timetable is attached as a PDF. Please send any clashes to this address by the end of next week.\n\nThanks,\nTimetabling Office",
+      "links": [],
+      "attachment": {
+        "name": "spring_timetable_draft.pdf",
+        "sizeKb": 186,
+        "preview": "Spring timetable (draft). Monday 09:00 Lecture Hall 2, Tuesday 11:00 Room 3.02, Wednesday 14:00 Lab B."
+      }
+    },
+    "answer": {
+      "isPhishing": false,
+      "breachDamage": 25,
+      "maliciousAttachment": false,
+      "redFlags": [],
+      "explanation": "You were expecting this file: the sender is timetabling@ravenmoor.com, the email refers to a call you were on, and the attachment is a real .pdf with a single extension. The deadline is next week, not an hour."
+    }
+  },
+  {
+    "id": "d4-minutes-docx",
+    "day": 4,
+    "kind": "email",
+    "category": "attachments",
+    "public": {
+      "sender": { "name": "Registry Office", "address": "registry@ravenmoor.com" },
+      "subject": "Minutes of Tuesday's curriculum meeting",
+      "body": "Hi {displayName},\n\nThe minutes from Tuesday's curriculum meeting are attached. Please read through them and reply with any corrections before the next meeting on the 25th.\n\nRegistry Office",
+      "links": [],
+      "attachment": {
+        "name": "curriculum_minutes.docx",
+        "sizeKb": 54,
+        "preview": "Curriculum meeting minutes. Present: 8. Actions: update module outlines, review assessment dates."
+      }
+    },
+    "answer": {
+      "isPhishing": false,
+      "breachDamage": 25,
+      "maliciousAttachment": false,
+      "redFlags": [],
+      "explanation": "The sender is registry@ravenmoor.com and the minutes are for a meeting you attended. The file is a plain .docx, not .docm, and it does not ask you to enable macros or content to read it."
+    }
+  },
+  {
+    "id": "d4-library-notice",
+    "day": 4,
+    "kind": "email",
+    "category": "pressure",
+    "public": {
+      "sender": { "name": "Ravenmoor Library", "address": "library@ravenmoor.com" },
+      "subject": "Your library loan is due on Friday",
+      "body": "Hi {displayName},\n\nA reminder that \"Practical Network Security\" is due back on Friday. You can renew it online in your library account, or return it to the desk. Late items are charged 50p a day.\n\n{{link:account}}\n\nRavenmoor Library",
+      "links": [
+        { "id": "account", "text": "Go to my library account", "href": "https://ravenmoor.com/library/account", "page": null }
+      ],
+      "attachment": null
+    },
+    "answer": {
+      "isPhishing": false,
+      "breachDamage": 25,
+      "maliciousAttachment": false,
+      "redFlags": [],
+      "explanation": "A deadline alone is not a warning sign. The sender is library@ravenmoor.com and the link goes to ravenmoor.com, the real domain. The only cost of missing it is a small late fee, not a threat."
+    }
+  },
+  {
+    "id": "d4-parking-permit",
+    "day": 4,
+    "kind": "email",
+    "category": "pressure",
+    "public": {
+      "sender": { "name": "Facilities Office", "address": "facilities@ravenmoor.com" },
+      "subject": "Parking permits renew on 1 December",
+      "body": "Hi {displayName},\n\nCampus parking permits run out at the end of November. If you want to keep yours, renew it on the staff pages by 30 November. Permits not renewed are released to the waiting list.\n\n{{link:renew}}\n\nFacilities Office",
+      "links": [
+        { "id": "renew", "text": "Renew my parking permit", "href": "https://ravenmoor.com/facilities/parking", "page": null }
+      ],
+      "attachment": null
+    },
+    "answer": {
+      "isPhishing": false,
+      "breachDamage": 25,
+      "maliciousAttachment": false,
+      "redFlags": [],
+      "explanation": "The sender is facilities@ravenmoor.com and the link goes to ravenmoor.com. The deadline is weeks away, explained, and the consequence is ordinary, so nothing is trying to rush you into a mistake."
+    }
+  },
+  {
+    "id": "d4-staff-survey",
+    "day": 4,
+    "kind": "email",
+    "category": "links",
+    "public": {
+      "sender": { "name": "Ravenmoor People Team", "address": "people@ravenmoor.com" },
+      "subject": "Staff survey closes next Friday",
+      "body": "Hi {displayName},\n\nThe annual staff survey takes about ten minutes and is anonymous. It closes next Friday. You do not need to sign in with a password.\n\n{{link:survey}}\n\nThank you,\nPeople Team",
+      "links": [
+        { "id": "survey", "text": "Take the survey", "href": "https://ravenmoor.com/survey", "page": null }
+      ],
+      "attachment": null
+    },
+    "answer": {
+      "isPhishing": false,
+      "breachDamage": 25,
+      "maliciousAttachment": false,
+      "redFlags": [],
+      "explanation": "The email comes from people@ravenmoor.com and the link goes to ravenmoor.com. It asks for no password or personal details, and the closing date is a week away rather than a threat."
+    }
+  }
+]
