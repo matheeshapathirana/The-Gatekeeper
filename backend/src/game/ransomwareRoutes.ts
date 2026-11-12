@@ -1,10 +1,11 @@
 import { Router, type Request } from 'express';
-import type { AppDeps } from '../app.js';
+import type { RouteDeps } from '../app.js';
 import { authedUser } from '../auth/requireAuth.js';
 import { AppError } from '../errors.js';
-import type { RansomwareIncident } from '../generated/prisma/client.js';
+import type { DayAttempt, RansomwareIncident } from '../generated/prisma/client.js';
 import type { Scenario } from '../scenarios/schema.js';
 import { parseBody } from '../validate.js';
+import { announceDayCompleted, announceIncidentFailed, type IncidentFailure } from './announce.js';
 import { createAttemptGuards } from './guards.js';
 import { expireIfDue, failIncidentWith, MAX_TRIES, SOLVED_BREACH, triggerIncident } from './incidents.js';
 import { answerSchema } from './schemas.js';
@@ -22,8 +23,8 @@ function showPuzzle(incident: RansomwareIncident, now: Date) {
   };
 }
 
-export function createRansomwareRouter(deps: AppDeps): Router {
-  const { db, puzzles, now = () => new Date() } = deps;
+export function createRansomwareRouter(deps: RouteDeps): Router {
+  const { db, events, puzzles, now = () => new Date() } = deps;
   const { playingAttempt } = createAttemptGuards(deps);
   const router = Router();
 
@@ -37,12 +38,12 @@ export function createRansomwareRouter(deps: AppDeps): Router {
     if (!found) throw new AppError(404, 'INCIDENT_NOT_FOUND', 'No such incident.');
     const { attempt, ...incident } = found;
     if (attempt.userId !== user.id) throw new AppError(403, 'NOT_YOUR_INCIDENT', 'This incident belongs to another player.');
-    return incident;
+    return { userId: user.id, incident };
   }
 
   // Opening a file is where a malicious attachment bites; a harmless one just shows its preview.
   router.post('/attempts/:id/attachments/:scenarioId/open', async (req, res) => {
-    const { attempt } = await playingAttempt(req);
+    const { user, attempt } = await playingAttempt(req);
     const scenarioId = String(req.params.scenarioId);
 
     const slot = await db.attemptScenario.findUnique({
@@ -62,18 +63,23 @@ export function createRansomwareRouter(deps: AppDeps): Router {
     }
 
     // One lock screen per email: an incident already solved, failed or contained has nothing left to show.
-    const incident = await triggerIncident(db, attempt.id, scenarioId, now());
+    const { incident, created } = await triggerIncident(db, attempt.id, scenarioId, now());
+    if (created) {
+      await events.emit('ransomware.triggered', { userId: user.id, attemptId: attempt.id, incidentId: incident.id });
+    }
     res.json({ malicious: true, incidentId: incident.status === 'open' ? incident.id : null });
   });
 
   // Idempotent: the stored puzzle is returned until it is answered, so a reload never changes the answer.
   router.post('/ransomware/:incidentId/puzzle', async (req, res) => {
-    let incident = await ownedIncident(req);
+    const owned = await ownedIncident(req);
+    const { userId } = owned;
+    let { incident } = owned;
     const { id } = incident;
 
     // Loops only when a racing wrong answer cleared the puzzle between our write and our read.
     for (;;) {
-      incident = await expireIfDue(db, incident, now());
+      incident = await expireIfDue(deps, userId, incident, now());
       if (incident.status !== 'open') {
         res.json({ status: incident.status });
         return;
@@ -90,11 +96,12 @@ export function createRansomwareRouter(deps: AppDeps): Router {
       // as no puzzle, so the store always lands and the loop never asks again for the same reason.
       const noPuzzleYet = { id, status: 'open' as const, OR: [{ solution: null }, { puzzleImage: null }] };
       if (puzzle === null) {
-        // ransomware.unavailable
-        await db.ransomwareIncident.updateMany({
+        const { count } = await db.ransomwareIncident.updateMany({
           where: noPuzzleYet,
           data: { status: 'contained' },
         });
+        // Only the call that contained it announces it.
+        if (count === 1) await events.emit('ransomware.unavailable', { userId, incidentId: id });
       } else {
         await db.ransomwareIncident.updateMany({
           where: noPuzzleYet,
@@ -106,10 +113,10 @@ export function createRansomwareRouter(deps: AppDeps): Router {
   });
 
   router.post('/ransomware/:incidentId/answer', async (req, res) => {
-    const owned = await ownedIncident(req);
+    const { userId, incident: owned } = await ownedIncident(req);
     const { answer } = parseBody(answerSchema, req.body);
 
-    const incident = await expireIfDue(db, owned, now());
+    const incident = await expireIfDue(deps, userId, owned, now());
     if (incident.status !== 'open') throw new AppError(409, 'INCIDENT_CLOSED', 'This incident is already over.');
     if (incident.solution === null) throw noPuzzle();
 
@@ -118,8 +125,11 @@ export function createRansomwareRouter(deps: AppDeps): Router {
 
     // The incident, the attempt and any failed day change together. Every write is guarded on the
     // puzzle just read, so a double submit or a racing answer counts once; the loser gets NO_PUZZLE.
-    const { status, attempt } = await db.$transaction(async (tx) => {
+    const { status, attempt, endedDay, failure } = await db.$transaction(async (tx) => {
       const puzzleRead = { id: incident.id, status: 'open' as const, solution: incident.solution, triesUsed: incident.triesUsed };
+      // What this answer ended, announced after the transaction commits.
+      let endedDay: DayAttempt | null = null;
+      let failure: IncidentFailure = { closed: false, endedDay: null };
 
       if (correct) {
         const { count } = await tx.ransomwareIncident.updateMany({ where: puzzleRead, data: { status: 'solved' } });
@@ -131,12 +141,11 @@ export function createRansomwareRouter(deps: AppDeps): Router {
           data: { breach: { increment: SOLVED_BREACH } },
         });
         if (totals && totals.breach >= BREACH_LIMIT) {
-          await tx.dayAttempt.update({
+          endedDay = await tx.dayAttempt.update({
             where: { id: incident.attemptId },
             data: { breach: BREACH_LIMIT, status: 'failed', failReason: 'breach', endedAt: now() },
           });
         }
-        // ransomware.resolved
       } else {
         // A wrong answer burns this puzzle; the client asks /puzzle for a fresh one.
         const { count } = await tx.ransomwareIncident.updateMany({
@@ -144,7 +153,7 @@ export function createRansomwareRouter(deps: AppDeps): Router {
           data: { triesUsed, solution: null, puzzleImage: null },
         });
         if (count === 0) throw noPuzzle();
-        if (triesUsed >= MAX_TRIES) await failIncidentWith(tx, incident, now());
+        if (triesUsed >= MAX_TRIES) failure = await failIncidentWith(tx, incident, now());
       }
 
       const after = await tx.ransomwareIncident.findUniqueOrThrow({ where: { id: incident.id }, select: { status: true } });
@@ -152,8 +161,15 @@ export function createRansomwareRouter(deps: AppDeps): Router {
         where: { id: incident.attemptId },
         select: { breach: true, status: true },
       });
-      return { status: after.status, attempt };
+      return { status: after.status, attempt, endedDay, failure };
     });
+
+    if (correct) {
+      await events.emit('ransomware.resolved', { userId, incidentId: incident.id, solved: true });
+      if (endedDay) await announceDayCompleted(events, endedDay);
+    } else {
+      await announceIncidentFailed(events, userId, incident.id, failure);
+    }
 
     res.json({
       correct,

@@ -1,8 +1,9 @@
 import { Router } from 'express';
-import type { AppDeps } from '../app.js';
+import type { RouteDeps } from '../app.js';
 import { authedUser, createRequireAuth } from '../auth/requireAuth.js';
 import { AppError } from '../errors.js';
 import { parseBody } from '../validate.js';
+import { announceDayCompleted } from './announce.js';
 import { dayRules, type Day } from './dayRules.js';
 import { attemptOver, createAttemptGuards } from './guards.js';
 import { expireIfDue, SOLVED_CLOCK_BONUS_SECONDS, triggerIncident } from './incidents.js';
@@ -15,8 +16,8 @@ import { attemptSummary } from './summary.js';
 // A client's clock and ours drift a little, so a day may be finished this long before its time is up.
 const CLOCK_TOLERANCE_MS = 2000;
 
-export function createGameRouter(deps: AppDeps): Router {
-  const { db, now = () => new Date() } = deps;
+export function createGameRouter(deps: RouteDeps): Router {
+  const { db, events, now = () => new Date() } = deps;
   const { ownedAttempt, playingAttempt } = createAttemptGuards(deps);
   const router = Router();
   router.use(createRequireAuth(deps));
@@ -94,7 +95,7 @@ export function createGameRouter(deps: AppDeps): Router {
   });
 
   router.post('/attempts/:id/verdicts', async (req, res) => {
-    const { attempt } = await playingAttempt(req);
+    const { user, attempt } = await playingAttempt(req);
     const { scenarioId, verdict, seconds } = parseBody(verdictSchema, req.body);
 
     const slot = await db.attemptScenario.findUnique({
@@ -114,7 +115,7 @@ export function createGameRouter(deps: AppDeps): Router {
     // The verdict row, the attempt totals and any ransomware incident change together or not at all.
     // None of these writes can fail on a conflict (the verdict and incident inserts skip duplicates), so the
     // transaction only ever rolls back from an AppError thrown here.
-    const { updated, incident } = await db.$transaction(async (tx) => {
+    const { updated, triggered } = await db.$transaction(async (tx) => {
       // The unique (attempt, scenario) index decides which of two racing verdicts counts.
       const { count } = await tx.verdict.createMany({
         data: { attemptId: attempt.id, scenarioId, verdict, seconds, ...judgement },
@@ -140,12 +141,26 @@ export function createGameRouter(deps: AppDeps): Router {
       // Trusting an email with a malicious file locks the screen, unless the breach just ended the day.
       // Safe and Sign in both count as trusting it.
       const trusted = verdict === 'safe' || verdict === 'signed_in';
-      const incident =
+      const triggered =
         trusted && scenario.maliciousAttachment && updated.status === 'playing'
           ? await triggerIncident(tx, attempt.id, scenarioId, now())
           : null;
-      return { updated, incident };
+      return { updated, triggered };
     });
+    const incident = triggered?.incident;
+
+    // Announced only now that the verdict is committed: the audit log and the topic stats react to these.
+    await events.emit('verdict.recorded', {
+      userId: user.id,
+      attemptId: attempt.id,
+      scenarioId,
+      category: scenario.category,
+      correct: judgement.correct,
+    });
+    if (triggered?.created) {
+      await events.emit('ransomware.triggered', { userId: user.id, attemptId: attempt.id, incidentId: triggered.incident.id });
+    }
+    if (updated.status === 'failed') await announceDayCompleted(events, updated);
 
     res.json({
       ...judgement,
@@ -160,7 +175,7 @@ export function createGameRouter(deps: AppDeps): Router {
   });
 
   router.post('/attempts/:id/finish', async (req, res) => {
-    const { attempt } = await ownedAttempt(req);
+    const { user, attempt } = await ownedAttempt(req);
     const { reason } = parseBody(finishAttemptSchema, req.body);
 
     // A day that has already ended just reports how it went, so a retried request is harmless.
@@ -174,7 +189,7 @@ export function createGameRouter(deps: AppDeps): Router {
     const open = await db.ransomwareIncident.findMany({ where: { attemptId: attempt.id, status: 'open' } });
     if (open.length > 0) {
       const incidents = [];
-      for (const incident of open) incidents.push(await expireIfDue(db, incident, now()));
+      for (const incident of open) incidents.push(await expireIfDue(deps, user.id, incident, now()));
       const current = await db.dayAttempt.findUniqueOrThrow({ where: { id: attempt.id } });
       if (current.status !== 'playing') {
         res.json(await attemptSummary(db, current));
@@ -203,6 +218,7 @@ export function createGameRouter(deps: AppDeps): Router {
       where: { id: attempt.id, status: 'playing' },
       data: { status: 'passed', endedAt: now() },
     });
+    if (passed) await announceDayCompleted(events, passed);
     const final = passed ?? (await db.dayAttempt.findUniqueOrThrow({ where: { id: attempt.id } }));
 
     res.json(await attemptSummary(db, final));

@@ -39,6 +39,7 @@ async function emptyAllTables(db: DbClient) {
     db.dayAttempt.deleteMany(),
     db.loginChallenge.deleteMany(),
     db.auditLog.deleteMany(),
+    db.topicStat.deleteMany(),
     db.scenario.deleteMany(),
     db.user.deleteMany(),
   ]);
