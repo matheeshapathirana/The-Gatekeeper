@@ -53,6 +53,7 @@ model User {
   loginChallenges LoginChallenge[]
   dayAttempts     DayAttempt[]
   auditLogs       AuditLog[]
+  topicStats      TopicStat[]
 
   @@map("users")
 }
@@ -175,4 +176,18 @@ model AuditLog {
 
   @@index([userId])
   @@map("audit_log")
+}
+
+// A player's accuracy in one red-flag category, across all their attempts.
+// Written only by the stats listener, one step per verdict.recorded event.
+model TopicStat {
+  userId   Int    @map("user_id")
+  category String
+  decided  Int    @default(0)
+  correct  Int    @default(0)
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@id([userId, category])
+  @@map("topic_stats")
 }
