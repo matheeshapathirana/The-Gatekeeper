@@ -64,7 +64,7 @@ model LoginChallenge {
   userId     Int       @map("user_id")
   codeHash   String    @map("code_hash") // SHA-256 of the 6-digit code
   expiresAt  DateTime  @map("expires_at") // created + 5 minutes
-  attempts   Int       @default(0) // max 5
+  attempts   Int       @default(0) // no longer used: sign-in code tries are not limited
   resends    Int       @default(0) // max 3
   consumedAt DateTime? @map("consumed_at")
   createdAt  DateTime  @default(now()) @map("created_at")

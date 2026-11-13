@@ -10,7 +10,7 @@ export const loginSchema = z.object({
 
 export const resendSchema = z.object({ challengeId: z.uuid() });
 
-// A badly formed code is a 400 and does not use up one of the five attempts.
+// A badly formed code is a 400 before the challenge is even looked up.
 export const verifySchema = z.object({
   challengeId: z.uuid(),
   code: z.string().regex(/^\d{6}$/),

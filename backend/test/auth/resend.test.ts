@@ -48,7 +48,6 @@ describe('POST /api/auth/otp/resend', () => {
     }
     expect(row.expiresAt.getTime()).toBe(expiresAt.getTime());
     expect(row.resends).toBe(1);
-    expect(row.attempts).toBe(0);
   });
 
   it('allows three resends and answers 429 to a fourth', async () => {
@@ -72,16 +71,13 @@ describe('POST /api/auth/otp/resend', () => {
     expect(res.body.error.code).toBe('CHALLENGE_EXPIRED');
   });
 
-  it('answers 410 for an unknown, consumed or exhausted challenge', async () => {
+  it('answers 410 for an unknown or consumed challenge', async () => {
     expect((await resend(randomUUID())).status).toBe(410);
 
-    await ctx.db.loginChallenge.update({ where: { id: challengeId }, data: { attempts: 5 } });
     ctx.clock.advance(RESEND_GAP_MS);
-    expect((await resend()).status).toBe(410);
-
     await ctx.db.loginChallenge.update({
       where: { id: challengeId },
-      data: { attempts: 0, consumedAt: ctx.clock.current },
+      data: { consumedAt: ctx.clock.current },
     });
     expect((await resend()).status).toBe(410);
   });

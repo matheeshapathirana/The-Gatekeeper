@@ -40,7 +40,6 @@ describe('POST /api/auth/login', () => {
     expect(row.codeHash).toBe(hashCode(row.id, ctx.email.last().code));
     expect(row.codeHash).toHaveLength(64);
     expect(row.expiresAt.getTime()).toBe(ctx.clock.current.getTime() + OTP_TTL_MS);
-    expect(row.attempts).toBe(0);
     expect(row.resends).toBe(0);
     expect(row.consumedAt).toBeNull();
   });

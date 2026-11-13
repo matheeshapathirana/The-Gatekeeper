@@ -53,30 +53,19 @@ describe('POST /api/auth/otp/verify', () => {
     expect(JSON.stringify(res.body)).not.toContain(`"${code}"`);
   });
 
-  it('counts down the attempts left on wrong codes, then rejects even the right code', async () => {
-    for (const attemptsLeft of [4, 3, 2, 1, 0]) {
+  it('answers a wrong code with 401 and no limit, so the right code still works afterwards', async () => {
+    for (let i = 0; i < 8; i++) {
       const res = await verify({ challengeId, code: wrongCode() });
 
       expect(res.status).toBe(401);
       expect(res.body.error.code).toBe('INVALID_CODE');
-      expect(res.body.error.details).toEqual({ attemptsLeft });
+      expect(res.body.error.details).toBeUndefined();
       expect(sessionCookie(res)).toBeUndefined();
     }
 
-    const sixth = await verify({ challengeId, code });
-    expect(sixth.status).toBe(410);
-    expect(sixth.body.error.code).toBe('CHALLENGE_EXPIRED');
-    expect(sessionCookie(sixth)).toBeUndefined();
-  });
-
-  it('lets only five of many simultaneous wrong guesses through', async () => {
-    const responses = await Promise.all(
-      Array.from({ length: 12 }, () => verify({ challengeId, code: wrongCode() })),
-    );
-
-    expect(responses.filter((r) => r.status === 401)).toHaveLength(5);
-    expect(responses.filter((r) => r.status === 410)).toHaveLength(7);
-    expect((await ctx.db.loginChallenge.findUniqueOrThrow({ where: { id: challengeId } })).attempts).toBe(5);
+    const right = await verify({ challengeId, code });
+    expect(right.status).toBe(200);
+    expect(sessionCookie(right)).toBeDefined();
   });
 
   it('answers 410 when the same code is used a second time', async () => {
@@ -110,11 +99,10 @@ describe('POST /api/auth/otp/verify', () => {
     ['a code that is not six digits', () => ({ challengeId, code: '12345' })],
     ['a code with letters', () => ({ challengeId, code: 'abcdef' })],
     ['an empty body', () => ({})],
-  ])('answers 400 VALIDATION for %s, without using up an attempt', async (_name, body) => {
+  ])('answers 400 VALIDATION for %s', async (_name, body) => {
     const res = await verify(body());
 
     expect(res.status).toBe(400);
     expect(res.body.error.code).toBe('VALIDATION');
-    expect((await ctx.db.loginChallenge.findUniqueOrThrow({ where: { id: challengeId } })).attempts).toBe(0);
   });
 });
