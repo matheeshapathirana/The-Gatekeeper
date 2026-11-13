@@ -108,6 +108,30 @@ describe('Leaderboard', () => {
     expect(screen.getByRole('table').querySelector('tfoot')!.textContent).toContain('Ann Lee');
   });
 
+  it('fetches your row again when an update pushes you out of the top 10', async () => {
+    fetchMock
+      .mockResolvedValueOnce(json(board([entry(1, 'Bea', 900), entry(2, 'Ann Lee', 400, true)])))
+      .mockResolvedValueOnce(json(board([entry(1, 'Dee', 1200), entry(2, 'Bea', 900)], entry(11, 'Ann Lee', 400, true))));
+    render(<Leaderboard onClose={() => {}} />);
+    await screen.findByText('(you)');
+
+    act(() => gameBus.emit('leaderboardUpdated', { entries: [entry(1, 'Dee', 1200), entry(2, 'Bea', 900)] }));
+
+    await vi.waitFor(() => expect(screen.getByRole('table').querySelector('tfoot')?.textContent).toContain('11'));
+    expect(rowNames()).toEqual(['1Dee1,200', '2Bea900']);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not fetch again on updates that do not move you out', async () => {
+    fetchMock.mockResolvedValue(json(board([entry(1, 'Bea', 900)], entry(14, 'Ann Lee', 50, true))));
+    render(<Leaderboard onClose={() => {}} />);
+    await screen.findByText('Bea');
+
+    act(() => gameBus.emit('leaderboardUpdated', { entries: [entry(1, 'Dee', 1200), entry(2, 'Bea', 900)] }));
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
   it('hides the row under the table once an update puts you in the top 10', async () => {
     fetchMock.mockResolvedValue(json(board([entry(1, 'Bea', 900)], entry(14, 'Ann Lee', 50, true))));
     render(<Leaderboard onClose={() => {}} />);
