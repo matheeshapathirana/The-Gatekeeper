@@ -6,6 +6,7 @@ import { parseBody } from '../validate.js';
 import { announceDayCompleted } from './announce.js';
 import { dayRules, type Day } from './dayRules.js';
 import { attemptOver, createAttemptGuards } from './guards.js';
+import { leaderboardFor } from './leaderboard.js';
 import { expireIfDue, SOLVED_CLOCK_BONUS_SECONDS, triggerIncident } from './incidents.js';
 import { createRansomwareRouter } from './ransomwareRoutes.js';
 import { pickScenarios, toPublicScenario } from './publicScenario.js';
@@ -32,6 +33,11 @@ export function createGameRouter(deps: RouteDeps): Router {
       select: { day: true },
     });
     res.json({ unlockedDay: Math.min(5, (best?.day ?? 0) + 1) });
+  });
+
+  // The top 10 with your row marked, and your own row when you rank below 10.
+  router.get('/leaderboard', async (req, res) => {
+    res.json(await leaderboardFor(db, authedUser(req).id));
   });
 
   router.post('/attempts', async (req, res) => {
