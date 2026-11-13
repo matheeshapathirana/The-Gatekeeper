@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { gameBus } from '@/events/gameBus';
 import type { PublicScenario, VerdictResult } from '@/events/types';
 import { AppWindow } from './AppWindow';
@@ -91,6 +91,23 @@ describe('DesktopShell', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Close Rulebook' }));
     expect(screen.queryByText('payflow.com')).toBeNull();
+  });
+
+  it('Leaderboard and Rulebook share one side panel', () => {
+    vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {})));
+    render(<DesktopShell />);
+    const leaderboard = screen.getByRole('button', { name: 'Leaderboard' });
+    const rulebook = screen.getByRole('button', { name: 'Rulebook' });
+
+    fireEvent.click(leaderboard);
+    expect(screen.getByRole('region', { name: 'Leaderboard' })).toBeTruthy();
+    expect(leaderboard.getAttribute('aria-pressed')).toBe('true');
+
+    fireEvent.click(rulebook);
+    expect(screen.getByRole('region', { name: 'Rulebook' })).toBeTruthy();
+    expect(screen.queryByRole('region', { name: 'Leaderboard' })).toBeNull();
+    expect(leaderboard.getAttribute('aria-pressed')).toBe('false');
+    vi.unstubAllGlobals();
   });
 });
 

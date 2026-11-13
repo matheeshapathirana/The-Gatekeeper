@@ -4,6 +4,7 @@ import { useBrowser } from '@/browser/useBrowser';
 import { useArrivals } from '@/game/useArrivals';
 import { useDayClock } from '@/game/useDayClock';
 import { useDayFlow } from '@/game/useDayFlow';
+import { useLeaderboardStream } from '@/game/useLeaderboardStream';
 import { MailApp } from '@/mail/MailApp';
 import { LockScreen } from '@/ransomware/LockScreen';
 import { useOpenIncident } from '@/ransomware/useOpenIncident';
@@ -24,6 +25,7 @@ export function DeskPage() {
   const browser = useBrowser();
   const browserOpen = browser.state.status !== 'closed';
   const incidentId = useOpenIncident();
+  useLeaderboardStream();
 
   const showStart = flow.phase === 'idle' || flow.phase === 'starting';
   const showEnd = flow.phase === 'ended' && flow.day !== null;
