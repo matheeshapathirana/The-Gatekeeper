@@ -2,6 +2,7 @@ import type { Express } from 'express';
 import { createApp } from '../../src/app.js';
 import { loadConfig, type Config } from '../../src/config.js';
 import { createDbClient, type DbClient } from '../../src/db/client.js';
+import { createSseHub, type SseHub } from '../../src/sse/sseHub.js';
 import { FakePuzzleProvider, RecordingEmailSender } from './fakes.js';
 
 export interface TestClock {
@@ -16,6 +17,7 @@ export interface TestContext {
   clock: TestClock;
   email: RecordingEmailSender;
   puzzles: FakePuzzleProvider;
+  sse: SseHub;
   close(): Promise<void>;
 }
 
@@ -67,7 +69,9 @@ export async function createTestContext(): Promise<TestContext> {
 
   const puzzles = new FakePuzzleProvider();
 
-  const app = createApp({ db, config, email, puzzles, now: () => clock.current });
+  const sse = createSseHub();
+
+  const app = createApp({ db, config, email, puzzles, sse, now: () => clock.current });
 
   return {
     app,
@@ -76,6 +80,7 @@ export async function createTestContext(): Promise<TestContext> {
     clock,
     email,
     puzzles,
+    sse,
     async close() {
       sharedDb = undefined;
       await db.$disconnect();

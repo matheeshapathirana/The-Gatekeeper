@@ -1,4 +1,4 @@
-import type { PublicScenario, Verdict, VerdictResult } from '@/events/types';
+import type { LeaderboardEntry, PublicScenario, Verdict, VerdictResult } from '@/events/types';
 import type { DayRule } from '@/game/dayTimer';
 import { request } from './client';
 
@@ -40,4 +40,11 @@ export function finishAttempt(attemptId: string, reason: 'clock' | 'all_decided'
 /** The highest day the player may start. */
 export function fetchProgress(): Promise<{ unlockedDay: number }> {
   return request<{ unlockedDay: number }>('GET', '/api/game/progress');
+}
+
+/** The top 10, and your own row when you rank below 10 (otherwise null). */
+export type Leaderboard = { entries: LeaderboardEntry[]; you: LeaderboardEntry | null };
+
+export function fetchLeaderboard(): Promise<Leaderboard> {
+  return request<Leaderboard>('GET', '/api/game/leaderboard');
 }
