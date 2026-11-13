@@ -44,7 +44,8 @@ export type VerdictResult = {
   dayFailed: boolean;
 };
 
-export type LeaderboardEntry = { rank: number; displayName: string; score: number };
+/** One leaderboard row; `you` marks the viewer's own row. */
+export type LeaderboardEntry = { rank: number; displayName: string; score: number; you: boolean };
 
 export type GameEvents = {
   dayStarted: { attemptId: string; day: number; clockSeconds: number };
