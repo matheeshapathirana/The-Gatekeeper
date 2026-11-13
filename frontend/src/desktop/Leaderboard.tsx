@@ -52,7 +52,11 @@ export function Leaderboard({ onClose }: { onClose: () => void }) {
 
   useGameEvent('leaderboardUpdated', ({ entries: live }) => {
     liveSeen.current = true;
+    // The live list has no row for a player outside the top 10, so when an update pushes you
+    // out, ask once for your new rank instead of letting your row vanish.
+    const pushedOut = (entries ?? []).some((e) => e.you) && !live.some((e) => e.you);
     setEntries(live);
+    if (pushedOut) load({ cancelled: false });
   });
 
   // Your row under the table, only while the top 10 does not already show you.
