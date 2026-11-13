@@ -6,6 +6,7 @@ import { createAuthRouter } from './auth/routes.js';
 import { errorHandler, notFoundHandler } from './errors.js';
 import { createDomainEvents, type DomainEventBus } from './events/domainEvents.js';
 import { registerAuditLogListener } from './events/listeners/auditLogListener.js';
+import { registerLeaderboardListener } from './events/listeners/leaderboardListener.js';
 import { registerStatsListener } from './events/listeners/statsListener.js';
 import { createGameRouter } from './game/routes.js';
 import type { PuzzleProvider } from './integrations/bananaClient.js';
@@ -39,6 +40,7 @@ export function createApp(deps: AppDeps) {
   const sse = deps.sse ?? createSseHub();
   registerAuditLogListener(events, db);
   registerStatsListener(events, db);
+  registerLeaderboardListener(events, db, sse);
   const routeDeps: RouteDeps = { ...deps, events, sse };
 
   app.use(express.json());
