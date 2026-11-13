@@ -5,7 +5,7 @@ export interface DomainEvents {
   'user.registered': { userId: number };
   'user.loggedIn': { userId: number };
   'otp.sent': { userId: number; challengeId: string };
-  'otp.failed': { userId: number; challengeId: string; attemptsLeft: number };
+  'otp.failed': { userId: number; challengeId: string };
   'verdict.recorded': { userId: number; attemptId: string; scenarioId: string; category: string; correct: boolean };
   'ransomware.triggered': { userId: number; attemptId: string; incidentId: string };
   'ransomware.resolved': { userId: number; incidentId: string; solved: boolean };

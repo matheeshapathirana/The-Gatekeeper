@@ -81,7 +81,7 @@ describe('audit log: sign-up and sign-in events', () => {
     expect(JSON.stringify(rows[1].detail)).not.toContain(ctx.email.last().code);
   });
 
-  it('a wrong code writes otp.failed with the attempts left and never the guess', async () => {
+  it('a wrong code writes otp.failed and never the guess', async () => {
     const user = await createUser(ctx);
     const { challengeId, code } = await startLogin(ctx);
     const guess = code === '000000' ? '111111' : '000000';
@@ -91,7 +91,7 @@ describe('audit log: sign-up and sign-in events', () => {
     expect(res.status).toBe(401);
     const rows = await audit('otp.failed');
     expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({ userId: user.id, detail: { challengeId, attemptsLeft: 4 } });
+    expect(rows[0]).toMatchObject({ userId: user.id, detail: { challengeId } });
     expect(JSON.stringify(rows[0].detail)).not.toContain(guess);
     expect(await audit('user.loggedIn')).toHaveLength(0);
   });

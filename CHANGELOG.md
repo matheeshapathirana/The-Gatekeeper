@@ -107,6 +107,7 @@ All notable changes to The Gatekeeper are recorded here. The format follows [Kee
 
 ### Changed
 
+- **Sign-in code tries are no longer limited.** `POST /api/auth/otp/verify` answers a wrong code with `401 INVALID_CODE` (no `details`) as often as it is tried, until the code expires (5 minutes) or is replaced by a resend. The `attemptsLeft` detail, the `MAX_ATTEMPTS` constant, the `otp.failed` audit `attemptsLeft` field and the "TRIES" pill on the code page are gone; `login_challenges.attempts` stays in the schema, unused.
 - Error response body format may now carry an optional `details` object (`{ "error": { "code", "message", "details"? } }`), e.g. `attemptsLeft` for `401 INVALID_CODE`.
 - Dropped external password breach checking with Have I Been Pwned API at registration; registration permits any password meeting the length requirement, reducing external services to Resend (for OTP codes) and Banana API (for puzzle challenges).
 - Per-IP rate limits (`express-rate-limit`), account lockout (`failed_logins`, `locked_until`, `423 ACCOUNT_LOCKED`), and audit logging/domain events were deliberately deferred from Phase 1 to Phase 2/3.

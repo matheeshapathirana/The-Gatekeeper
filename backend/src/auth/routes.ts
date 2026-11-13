@@ -1,12 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import { Router } from 'express';
 import type { RouteDeps } from '../app.js';
-import { isRecordNotFound, isUniqueViolation } from '../db/errors.js';
+import { isUniqueViolation } from '../db/errors.js';
 import { AppError } from '../errors.js';
 import { parseBody } from '../validate.js';
 import { SESSION_COOKIE, sessionCookieOptions, signSession } from './jwt.js';
 import {
-  MAX_ATTEMPTS,
   MAX_RESENDS,
   OTP_TTL_MS,
   RESEND_GAP_MS,
@@ -88,32 +87,13 @@ export function createAuthRouter(deps: RouteDeps): Router {
       include: { user: true },
     });
     const current = now();
-    if (
-      !challenge ||
-      challenge.consumedAt ||
-      challenge.attempts >= MAX_ATTEMPTS ||
-      challenge.expiresAt <= current
-    ) {
+    if (!challenge || challenge.consumedAt || challenge.expiresAt <= current) {
       throw challengeGone();
     }
 
-    // Use up an attempt before comparing, in one conditional update: many simultaneous
-    // guesses cannot all slip past a check-then-increment.
-    let attempts: number;
-    try {
-      ({ attempts } = await db.loginChallenge.update({
-        where: { id: challengeId, consumedAt: null, attempts: { lt: MAX_ATTEMPTS } },
-        data: { attempts: { increment: 1 } },
-      }));
-    } catch (error) {
-      if (isRecordNotFound(error)) throw challengeGone();
-      throw error;
-    }
-
     if (!codesMatch(challenge.codeHash, hashCode(challengeId, code))) {
-      const attemptsLeft = MAX_ATTEMPTS - attempts;
-      await events.emit('otp.failed', { userId: challenge.user.id, challengeId, attemptsLeft });
-      throw new AppError(401, 'INVALID_CODE', 'That code is not right.', { attemptsLeft });
+      await events.emit('otp.failed', { userId: challenge.user.id, challengeId });
+      throw new AppError(401, 'INVALID_CODE', 'That code is not right.');
     }
 
     // Single use: only one of two simultaneous correct submissions can consume the challenge.
@@ -142,12 +122,7 @@ export function createAuthRouter(deps: RouteDeps): Router {
       include: { user: true },
     });
     const current = now();
-    if (
-      !challenge ||
-      challenge.consumedAt ||
-      challenge.attempts >= MAX_ATTEMPTS ||
-      challenge.expiresAt <= current
-    ) {
+    if (!challenge || challenge.consumedAt || challenge.expiresAt <= current) {
       throw challengeGone();
     }
 
