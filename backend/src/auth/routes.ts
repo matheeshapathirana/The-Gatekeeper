@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { Router } from 'express';
-import type { AppDeps } from '../app.js';
+import type { RouteDeps } from '../app.js';
 import { isRecordNotFound, isUniqueViolation } from '../db/errors.js';
 import { AppError } from '../errors.js';
 import { parseBody } from '../validate.js';
@@ -29,8 +29,8 @@ const challengeGone = () =>
 const emailUnavailable = () =>
   new AppError(503, 'EMAIL_UNAVAILABLE', "We couldn't send your code. Try again in a minute.");
 
-export function createAuthRouter(deps: AppDeps): Router {
-  const { db, config, email, now = () => new Date() } = deps;
+export function createAuthRouter(deps: RouteDeps): Router {
+  const { db, config, email, events, now = () => new Date() } = deps;
   const requireAuth = createRequireAuth(deps);
   const router = Router();
 
@@ -38,15 +38,15 @@ export function createAuthRouter(deps: AppDeps): Router {
     const { email: address, displayName, password } = parseBody(registerSchema, req.body);
 
     const passwordHash = await hashPassword(password);
-    try {
-      const user = await db.user.create({ data: { email: address, displayName, passwordHash } });
-      res.status(201).json({ user: toPublicUser(user) });
-    } catch (error) {
+    const user = await db.user.create({ data: { email: address, displayName, passwordHash } }).catch((error) => {
       if (isUniqueViolation(error)) {
         throw new AppError(409, 'EMAIL_TAKEN', 'An account with this email already exists.');
       }
       throw error;
-    }
+    });
+
+    await events.emit('user.registered', { userId: user.id });
+    res.status(201).json({ user: toPublicUser(user) });
   });
 
   // Step one of two: the password. Success emails a code and hands back a challenge to answer it.
@@ -75,6 +75,7 @@ export function createAuthRouter(deps: AppDeps): Router {
       throw emailUnavailable();
     }
 
+    await events.emit('otp.sent', { userId: user.id, challengeId });
     res.json({ challengeId, expiresAt: expiresAt.toISOString(), emailHint: emailHint(user.email) });
   });
 
@@ -110,9 +111,9 @@ export function createAuthRouter(deps: AppDeps): Router {
     }
 
     if (!codesMatch(challenge.codeHash, hashCode(challengeId, code))) {
-      throw new AppError(401, 'INVALID_CODE', 'That code is not right.', {
-        attemptsLeft: MAX_ATTEMPTS - attempts,
-      });
+      const attemptsLeft = MAX_ATTEMPTS - attempts;
+      await events.emit('otp.failed', { userId: challenge.user.id, challengeId, attemptsLeft });
+      throw new AppError(401, 'INVALID_CODE', 'That code is not right.', { attemptsLeft });
     }
 
     // Single use: only one of two simultaneous correct submissions can consume the challenge.
@@ -127,6 +128,7 @@ export function createAuthRouter(deps: AppDeps): Router {
       config,
       current,
     );
+    await events.emit('user.loggedIn', { userId: challenge.user.id });
     res
       .cookie(SESSION_COOKIE, token, sessionCookieOptions(config))
       .json({ user: toPublicUser(challenge.user) });
@@ -178,6 +180,7 @@ export function createAuthRouter(deps: AppDeps): Router {
       where: { id: challengeId },
       data: { codeHash: hashCode(challengeId, code), expiresAt, resends: { increment: 1 } },
     });
+    await events.emit('otp.sent', { userId: challenge.user.id, challengeId });
     res.json({ expiresAt: expiresAt.toISOString() });
   });
 
