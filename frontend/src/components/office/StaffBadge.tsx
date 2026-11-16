@@ -100,24 +100,24 @@ export function StaffBadge({
       </div>
 
       {/* Handwritten annotation pointing to the badge */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -right-[140px] top-[140px] hidden xl:flex flex-col items-start rotate-6 select-none"
-      >
-        <span className="font-handwriting text-[29px] font-bold leading-tight text-ink whitespace-nowrap">
-          your badge updates
-          <br />
-          as you type!
-        </span>
-        <svg
-          viewBox="0 0 60 70"
-          className="mt-1 h-[60px] w-[50px] stroke-ink fill-none stroke-[3] stroke-linecap-round stroke-linejoin-round"
-        >
-          {/* Curved arrow pointing down-left towards badge */}
-          <path d="M 45 10 Q 15 25 15 55" />
-          <path d="M 5 45 L 15 55 L 28 47" />
-        </svg>
-      </div>
+      {/*<div*/}
+      {/*  aria-hidden="true"*/}
+      {/*  className="pointer-events-none absolute -right-[140px] top-[140px] hidden xl:flex flex-col items-start rotate-6 select-none"*/}
+      {/*>*/}
+      {/*  <span className="font-handwriting text-[29px] font-bold leading-tight text-ink whitespace-nowrap">*/}
+      {/*    your badge updates*/}
+      {/*    <br />*/}
+      {/*    as you type!*/}
+      {/*  </span>*/}
+      {/*  <svg*/}
+      {/*    viewBox="0 0 60 70"*/}
+      {/*    className="mt-1 h-[60px] w-[50px] stroke-ink fill-none stroke-[3] stroke-linecap-round stroke-linejoin-round"*/}
+      {/*  >*/}
+      {/*    /!* Curved arrow pointing down-left towards badge *!/*/}
+      {/*    <path d="M 45 10 Q 15 25 15 55" />*/}
+      {/*    <path d="M 5 45 L 15 55 L 28 47" />*/}
+      {/*  </svg>*/}
+      {/*</div>*/}
     </div>
   );
 }

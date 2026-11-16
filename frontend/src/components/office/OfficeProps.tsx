@@ -23,52 +23,22 @@ export function PhishingPoster({ className }: { className?: string }) {
 
       {/* Fish illustration */}
       <div className="relative my-4 flex h-[120px] w-full items-center justify-center">
-        <svg viewBox="0 0 160 100" className="h-[95px] w-[150px] overflow-visible">
-          {/* Fishing line & hook */}
-          <path
-            d="M 80 -10 L 80 20 Q 80 45 68 45 Q 58 45 58 35"
-            fill="none"
-            stroke="#1b1b2f"
-            strokeWidth="3.5"
-            strokeLinecap="round"
-          />
-          {/* Fish Tail */}
-          <polygon
-            points="120,50 150,30 150,70"
-            fill="#ffd23f"
-            stroke="#1b1b2f"
-            strokeWidth="3.5"
-            strokeLinejoin="round"
-          />
-          {/* Fish Body */}
-          <ellipse
-            cx="75"
-            cy="50"
-            rx="52"
-            ry="30"
-            fill="#ffd23f"
-            stroke="#1b1b2f"
-            strokeWidth="3.5"
-          />
-          {/* Fish Fin */}
-          <path
-            d="M 75 50 Q 65 65 80 68"
-            fill="none"
-            stroke="#1b1b2f"
-            strokeWidth="3.5"
-            strokeLinecap="round"
-          />
-          {/* Fish Eye */}
-          <circle cx="45" cy="45" r="7" fill="#1b1b2f" />
-          <circle cx="43" cy="43" r="2.5" fill="#fffbf0" />
-          {/* Fish Mouth / Hook attachment point */}
-          <path
-            d="M 58 35 Q 56 42 60 48"
-            fill="none"
-            stroke="#1b1b2f"
-            strokeWidth="3"
-            strokeLinecap="round"
-          />
+        <svg
+          viewBox="0 0 240 120"
+          className="h-[120px] w-[240px] overflow-visible"
+          stroke="#1b1b2f"
+          strokeWidth="3"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          {/* Hook */}
+          <path d="M 109 11 A 17 17 0 1 0 136 23" fill="none" />
+          {/* Body */}
+          <ellipse cx="103" cy="78" rx="64" ry="35" fill="#ffd23f" />
+          {/* Tail */}
+          <polygon points="158,75 198,47 201,94" fill="#ffd23f" />
+          {/* Eye */}
+          <circle cx="70" cy="75" r="8" fill="#1b1b2f" stroke="none" />
         </svg>
       </div>
 
