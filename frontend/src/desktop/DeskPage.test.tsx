@@ -310,7 +310,7 @@ describe('DeskPage', () => {
       await trigger();
 
       expect(lock()).not.toBeNull();
-      expect(screen.getByText('Your files have been encrypted.')).toBeTruthy();
+      expect(screen.getByRole('heading', { name: 'Your files have been encrypted!' })).toBeTruthy();
       expect(deskWrapper()?.hasAttribute('inert')).toBe(true);
     });
 
@@ -330,8 +330,8 @@ describe('DeskPage', () => {
       await trigger();
       expect(deskWrapper()?.hasAttribute('inert')).toBe(true);
 
-      fireEvent.change(screen.getByLabelText(/Missing digit/), { target: { value: '7' } });
-      fireEvent.click(screen.getByRole('button', { name: 'Submit' }));
+      fireEvent.click(screen.getByRole('button', { name: '7' }));
+      fireEvent.click(screen.getByRole('button', { name: 'DECRYPT FILES' }));
       await settle();
 
       expect(lock()).toBeNull();
@@ -346,8 +346,8 @@ describe('DeskPage', () => {
     it('the keys work again once it is solved', async () => {
       await startDay();
       await trigger();
-      fireEvent.change(screen.getByLabelText(/Missing digit/), { target: { value: '7' } });
-      fireEvent.click(screen.getByRole('button', { name: 'Submit' }));
+      fireEvent.click(screen.getByRole('button', { name: '7' }));
+      fireEvent.click(screen.getByRole('button', { name: 'DECRYPT FILES' }));
       await settle();
 
       fireEvent.keyDown(window, { key: 'j' });
