@@ -42,7 +42,7 @@ function fakeServer(input: RequestInfo | URL, init: RequestInit = {}): Promise<R
   calls.push({ method, path, body });
 
   if (path === '/api/auth/me') return Promise.resolve(json({ user: { id: 1, email: 'ann@example.com', displayName: 'Ann Lee' } }));
-  if (path === '/api/game/progress') return Promise.resolve(json({ unlockedDay: 2 }));
+  if (path === '/api/game/progress') return Promise.resolve(json({ unlockedDay: 2, days: [], topics: [], weakestTopic: null, leaderboardScore: 0 }));
   if (method === 'POST' && path === '/api/game/attempts') {
     attemptCount += 1;
     const attemptId = `a${attemptCount}`;

@@ -64,9 +64,17 @@ export function fetchReport(attemptId: string): Promise<DayReport> {
   return request<DayReport>('GET', `/api/game/attempts/${attemptId}/report`);
 }
 
-/** The highest day the player may start. */
-export function fetchProgress(): Promise<{ unlockedDay: number }> {
-  return request<{ unlockedDay: number }>('GET', '/api/game/progress');
+export type Progress = {
+  unlockedDay: number;
+  days: { day: number; emailCount: number; clockSeconds: number; passed: boolean; bestScore: number }[];
+  topics: { topic: Topic; correct: number; decided: number }[];
+  weakestTopic: Topic | null;
+  leaderboardScore: number;
+};
+
+/** What the player may start, and how they are doing across all their play. */
+export function fetchProgress(): Promise<Progress> {
+  return request<Progress>('GET', '/api/game/progress');
 }
 
 /** The top 10, and your own row when you rank below 10 (otherwise null). */

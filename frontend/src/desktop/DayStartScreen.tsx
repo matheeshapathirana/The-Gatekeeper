@@ -1,7 +1,8 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { fetchProgress } from '@/api/game';
+import { fetchProgress, type Progress } from '@/api/game';
 import { cn } from '@/lib/utils';
 import { DayDialog } from './DayDialog';
+import { TOPIC_LABELS, WEAKEST_TEXT } from './DayReport';
 
 export const DAY_TOPICS = ['Obvious scams', 'Lookalike links', 'Fake login pages', 'Attachments', 'Everything mixed'];
 
@@ -16,14 +17,17 @@ export function DayStartScreen({ starting, error, onStart }: DayStartScreenProps
   const headingId = useId();
   // Day 1 is always open, so the screen is usable before (or without) the progress reply.
   const [unlockedDay, setUnlockedDay] = useState(1);
+  const [progress, setProgress] = useState<Progress | null>(null);
   const [progressFailed, setProgressFailed] = useState(false);
   const firstDay = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     let live = true;
     fetchProgress().then(
-      ({ unlockedDay: day }) => {
-        if (live) setUnlockedDay(day);
+      (reply) => {
+        if (!live) return;
+        setUnlockedDay(reply.unlockedDay);
+        setProgress(reply);
       },
       () => {
         if (live) setProgressFailed(true);
@@ -55,6 +59,7 @@ export function DayStartScreen({ starting, error, onStart }: DayStartScreenProps
           const locked = day > unlockedDay;
           const next = day === unlockedDay;
           const status = locked ? 'LOCKED' : next ? 'UP NEXT' : 'PLAY AGAIN';
+          const best = progress?.days.find((d) => d.day === day);
           return (
             <li key={day}>
               <button
@@ -74,6 +79,7 @@ export function DayStartScreen({ starting, error, onStart }: DayStartScreenProps
               >
                 <span className="font-display text-[28px] leading-none uppercase">Day {day}</span>
                 <span className="text-[16px] font-bold">{topic}</span>
+                {best?.passed && <span className="text-[14px] text-muted">Best {best.bestScore.toLocaleString('en-US')}</span>}
                 <span
                   className={cn(
                     'mt-auto whitespace-nowrap rounded-full px-3 py-1 text-[12px] font-extrabold tracking-[0.08em]',
@@ -90,6 +96,8 @@ export function DayStartScreen({ starting, error, onStart }: DayStartScreenProps
         })}
       </ul>
 
+      {progress && <ProgressPanel progress={progress} />}
+
       {starting && <p className="text-[16px] font-bold text-muted">Opening the inbox…</p>}
       {error && (
         <p role="alert" className="text-[16px] font-bold text-alarm-ink">
@@ -97,5 +105,35 @@ export function DayStartScreen({ starting, error, onStart }: DayStartScreenProps
         </p>
       )}
     </DayDialog>
+  );
+}
+
+/** How the player is doing across all their play: their score, accuracy per topic and the weakest one. */
+function ProgressPanel({ progress }: { progress: Progress }) {
+  const played = progress.topics.filter((t) => t.decided > 0);
+  if (played.length === 0) return null;
+
+  return (
+    <section aria-label="Your progress" className="flex flex-col gap-3">
+      <h3 className="text-[12px] font-extrabold tracking-[0.1em] text-muted">YOUR PROGRESS</h3>
+      <p className="text-[16px] text-ink">
+        Leaderboard score <strong data-testid="leaderboard-score">{progress.leaderboardScore.toLocaleString('en-US')}</strong>
+      </p>
+      {progress.weakestTopic && (
+        <p data-testid="weakest" className="w-fit rounded-[16px] border-3 border-ink bg-alarm px-5 py-3 text-[16px] font-bold text-ink">
+          {WEAKEST_TEXT[progress.weakestTopic]}
+        </p>
+      )}
+      <ul className="grid gap-x-8 gap-y-1 sm:grid-cols-2">
+        {played.map((t) => (
+          <li key={t.topic} className="flex justify-between gap-4 text-[16px] text-ink">
+            <span>{TOPIC_LABELS[t.topic]}</span>
+            <span>
+              {t.correct} of {t.decided} right
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
