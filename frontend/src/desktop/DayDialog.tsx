@@ -45,12 +45,18 @@ export function DayDialog({ labelledBy, className, overlayClassName, inert, ref,
       aria-labelledby={labelledBy}
       inert={inert}
       className={cn('fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-wall p-4', overlayClassName)}
+      style={{
+        backgroundImage:
+          'repeating-linear-gradient(to right, var(--wall-stripe) 0px, var(--wall-stripe) 60px, transparent 60px, transparent 130px)',
+      }}
     >
+      {/* The desk the card rests on, matching the office. */}
+      <div aria-hidden="true" className="pointer-events-none fixed inset-x-0 bottom-0 h-[150px] border-t-3 border-ink bg-desk" />
       <div
         ref={setCard}
         tabIndex={-1}
         className={cn(
-          'flex max-h-[calc(100dvh-2rem)] w-full flex-col gap-[22px] overflow-y-auto rounded-[24px] border-3 border-ink bg-paper px-6 py-9 shadow-[10px_10px_0_0_var(--ink)] outline-none sm:px-11 sm:py-10',
+          'relative flex max-h-[calc(100dvh-2rem)] w-full flex-col gap-[22px] overflow-y-auto rounded-[24px] border-3 border-ink bg-paper px-6 py-9 shadow-[10px_10px_0_0_var(--ink)] outline-none sm:px-11 sm:py-10',
           className,
         )}
       >
