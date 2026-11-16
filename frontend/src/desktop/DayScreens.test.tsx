@@ -225,13 +225,16 @@ describe('DayEndScreen', () => {
     outside.remove();
   });
 
-  it('moves focus to its first button once the summary is there', () => {
+  it('moves focus to the main action once the summary is there', () => {
     const { rerender, props } = renderEnd({ summary: null });
     rerender(<DayEndScreen {...props} summary={passed} />);
 
-    const first = screen.getByRole('dialog').querySelector('button');
-    expect(first).not.toBeNull();
-    expect(document.activeElement).toBe(first);
+    expect(document.activeElement).toBe(button('START DAY 4'));
+  });
+
+  it('focuses the replay button when there is no next day to start', () => {
+    renderEnd({ summary: breached });
+    expect(document.activeElement).toBe(button('RETRY DAY 3'));
   });
 });
 
