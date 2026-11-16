@@ -19,13 +19,10 @@ export interface AppDeps {
   config: Config;
   email: EmailSender;
   puzzles: PuzzleProvider;
-  // Routes read the time through this so tests can move the clock.
   now?: () => Date;
-  // The hub that keeps open /api/events streams; tests pass their own to look inside it.
   sse?: SseHub;
 }
 
-// What the routers get: the app's dependencies plus the bus they announce state changes on.
 export interface RouteDeps extends AppDeps {
   events: DomainEventBus;
   sse: SseHub;
@@ -35,7 +32,6 @@ export function createApp(deps: AppDeps) {
   const { db } = deps;
   const app = express();
 
-  // Listeners subscribe here, once; the routes only emit.
   const events = createDomainEvents();
   const sse = deps.sse ?? createSseHub();
   registerAuditLogListener(events, db);

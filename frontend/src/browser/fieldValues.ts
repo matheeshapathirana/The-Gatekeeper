@@ -5,8 +5,8 @@ const KNOWN: Record<string, { label: string; value: string | null }> = {
   email: { label: 'Email', value: null }, // the player's own login email
   password: { label: 'Password', value: '••••••••••••' },
   card_number: { label: 'Card number', value: '•••• •••• •••• 4821' },
-  date_of_birth: { label: 'Date of birth', value: '14 / 03 / 1996' },
-  phone: { label: 'Phone', value: '+44 7700 900123' },
+  date_of_birth: { label: 'Date of birth', value: '14 / 03 / 2006' },
+  phone: { label: 'Phone', value: '+94 7700 900123' },
 };
 
 export function fieldValue(field: string, playerEmail: string): { label: string; value: string } {
