@@ -1,7 +1,7 @@
 {
   "name": "@gatekeeper/frontend",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0",
   "description": "The Gatekeeper game client: React 19 + Vite.",
   "type": "module",
   "scripts": {
