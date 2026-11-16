@@ -13,6 +13,8 @@ export interface HudProps {
   lastDelta?: number;
   /** 0 to 100. */
   breach: number;
+  /** When given, a Pause button shows beside the clock. */
+  onPause?: () => void;
 }
 
 const pill = 'flex items-center gap-2.5 rounded-xl border-3 border-ink bg-white py-2 pl-3.5 pr-4 shadow-mark';
@@ -26,7 +28,7 @@ function breachColour(breach: number): { bar: string; text: string } {
   return { bar: 'bg-sun', text: 'text-ink' };
 }
 
-export function Hud({ day, topic, secondsLeft, score, lastDelta = 0, breach }: HudProps) {
+export function Hud({ day, topic, secondsLeft, score, lastDelta = 0, breach, onPause }: HudProps) {
   const colour = breachColour(breach);
 
   return (
@@ -53,6 +55,21 @@ export function Hud({ day, topic, secondsLeft, score, lastDelta = 0, breach }: H
         <span className={label}>SHIFT</span>
         <span className={value}>{formatClock(secondsLeft)}</span>
       </span>
+
+      {onPause && (
+        <button
+          type="button"
+          onClick={onPause}
+          aria-label="Pause"
+          className="flex items-center gap-2 rounded-xl border-3 border-ink bg-sun px-4 py-2.5 font-display text-[16px] leading-none text-ink shadow-mark focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink"
+        >
+          <span aria-hidden="true" className="flex gap-[3px]">
+            <span className="h-4 w-[5px] rounded-sm bg-ink" />
+            <span className="h-4 w-[5px] rounded-sm bg-ink" />
+          </span>
+          PAUSE
+        </button>
+      )}
 
       <span className={pill}>
         <span className={label}>SCORE</span>

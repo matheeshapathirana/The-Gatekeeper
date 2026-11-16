@@ -13,6 +13,8 @@ export interface DesktopShellProps {
   secondsLeft?: number;
   /** True while the Browser is open, so the dock can show it. */
   browserOpen?: boolean;
+  /** Shows the HUD's Pause button; called when it is pressed. */
+  onPause?: () => void;
   /** The app windows (Inbox, Browser, ...). */
   children?: ReactNode;
 }
@@ -20,7 +22,7 @@ export interface DesktopShellProps {
 type Panel = 'rulebook' | 'leaderboard' | 'achievements' | null;
 
 /** HUD on top, app windows on the striped wall, then the hint bar and the dock. */
-export function DesktopShell({ secondsLeft, browserOpen = false, children }: DesktopShellProps) {
+export function DesktopShell({ secondsLeft, browserOpen = false, onPause, children }: DesktopShellProps) {
   const hud = useHudState();
   // One side panel at a time: opening one closes the others.
   const [panel, setPanel] = useState<Panel>(null);
@@ -35,6 +37,7 @@ export function DesktopShell({ secondsLeft, browserOpen = false, children }: Des
         score={hud.score}
         lastDelta={hud.lastDelta}
         breach={hud.breach}
+        onPause={onPause}
       />
 
       <main className="relative flex min-h-0 flex-1 gap-6 px-6 pb-2 pt-6">

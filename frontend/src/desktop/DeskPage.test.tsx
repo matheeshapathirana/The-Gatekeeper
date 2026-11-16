@@ -244,6 +244,63 @@ describe('DeskPage', () => {
     expect(deskWrapper()?.hasAttribute('inert')).toBe(true);
   });
 
+  describe('pausing', () => {
+    it('freezes the clock and locks the desk until Resume', async () => {
+      await startDay();
+      const clockText = () => screen.getByRole('timer').textContent;
+
+      fireEvent.click(screen.getByRole('button', { name: 'Pause' }));
+      await settle();
+      expect(screen.getByRole('dialog', { name: 'PAUSED' })).toBeTruthy();
+      expect(deskWrapper()?.hasAttribute('inert')).toBe(true);
+
+      const frozen = clockText();
+      await advance(rule.clockSeconds * 1000);
+      expect(clockText()).toBe(frozen);
+      expect(finishCalls()).toEqual([]);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Resume' }));
+      await settle();
+      expect(screen.queryByRole('dialog')).toBeNull();
+      expect(deskWrapper()?.hasAttribute('inert')).toBe(false);
+
+      await advance(rule.clockSeconds * 1000);
+      expect(finishCalls()).toHaveLength(1);
+    });
+
+    it('Esc resumes', async () => {
+      await startDay();
+      fireEvent.click(screen.getByRole('button', { name: 'Pause' }));
+      await settle();
+      fireEvent.keyDown(window, { key: 'Escape' });
+      await settle();
+      expect(screen.queryByRole('dialog', { name: 'PAUSED' })).toBeNull();
+    });
+
+    it('Exit to office drops the day without finishing it, and a new day can start', async () => {
+      await startDay();
+      fireEvent.click(screen.getByRole('button', { name: 'Pause' }));
+      await settle();
+      fireEvent.click(screen.getByRole('button', { name: 'Exit to office' }));
+      await settle();
+
+      expect(screen.getByRole('dialog', { name: "THIS WEEK'S SHIFTS" })).toBeTruthy();
+      expect(screen.queryByRole('dialog', { name: 'PAUSED' })).toBeNull();
+      expect(finishCalls()).toEqual([]);
+
+      fireEvent.click(tile(1));
+      await settle();
+      expect(screen.queryByRole('dialog')).toBeNull();
+      expect(screen.getByRole('button', { name: 'Pause' })).toBeTruthy();
+    });
+
+    it('has no Pause button on the start screen', async () => {
+      renderDesk();
+      await settle();
+      expect(screen.queryByRole('button', { name: 'Pause' })).toBeNull();
+    });
+  });
+
   it('keeps the shortcuts off under the start screen', async () => {
     renderDesk();
     await settle();

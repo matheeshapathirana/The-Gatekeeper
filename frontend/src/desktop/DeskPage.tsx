@@ -13,6 +13,7 @@ import { useOpenIncident } from '@/ransomware/useOpenIncident';
 import { DayEndScreen } from './DayEndScreen';
 import { DayStartScreen } from './DayStartScreen';
 import { DesktopShell } from './DesktopShell';
+import { PauseDialog } from './PauseDialog';
 
 /**
  * The playable desk: picks a day, runs its clock and arrivals, and shows the end screen.
@@ -21,7 +22,11 @@ import { DesktopShell } from './DesktopShell';
 export function DeskPage() {
   const { user, logout } = useAuth();
   const flow = useDayFlow();
-  const playing = flow.phase === 'playing';
+  const inPlay = flow.phase === 'playing';
+  // A pause only means something mid-day; it lapses on its own when the day ends or another begins.
+  const [pausedByPlayer, setPausedByPlayer] = useState(false);
+  const paused = inPlay && pausedByPlayer;
+  const playing = inPlay && !paused;
   const clock = useDayClock(flow.rule, playing);
   useArrivals({ attemptId: flow.attemptId, rule: flow.rule, activeMs: clock.activeMs, running: playing });
   const browser = useBrowser();
@@ -51,8 +56,12 @@ export function DeskPage() {
   return (
     <>
       {/* Behind an overlay the desk takes no focus, clicks or keys. */}
-      <div inert={showStart || showEnd || incidentId !== null} className="contents">
-        <DesktopShell secondsLeft={flow.rule ? clock.secondsLeft : undefined} browserOpen={browserOpen}>
+      <div inert={showStart || showEnd || paused || incidentId !== null} className="contents">
+        <DesktopShell
+          secondsLeft={flow.rule ? clock.secondsLeft : undefined}
+          browserOpen={browserOpen}
+          onPause={inPlay && incidentId === null ? () => setPausedByPlayer(true) : undefined}
+        >
           {/* The browser takes the Inbox's place; the Inbox stays mounted underneath so it keeps its rows. */}
           <div hidden={browserOpen} className={browserOpen ? undefined : 'contents'}>
             {/* While `ending`, the last feedback card is still open and Esc must be able to close it. */}
@@ -69,6 +78,14 @@ export function DeskPage() {
 
       {/* Keyed by incident: the lock screen's hook does not reset when the id changes. */}
       {incidentId !== null && <LockScreen key={incidentId} incidentId={incidentId} />}
+
+      {paused && incidentId === null && <PauseDialog
+          onResume={() => setPausedByPlayer(false)}
+          onExit={() => {
+            setPausedByPlayer(false);
+            flow.exitDay();
+          }}
+        />}
 
       {showStart && (
         <DayStartScreen

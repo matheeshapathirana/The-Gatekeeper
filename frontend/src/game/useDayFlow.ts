@@ -76,6 +76,7 @@ export type DayFlow = State & {
   start(day: number): Promise<void>;
   retryFinish(): void;
   backToOffice(): void;
+  exitDay(): void;
 };
 
 /**
@@ -259,8 +260,7 @@ export function useDayFlow(): DayFlow {
   }, [finish]);
 
   // Only the end screen leads back to the office; a day being started or played is not dropped.
-  const backToOffice = useCallback(() => {
-    if (phase.current !== 'ended') return;
+  const leave = useCallback(() => {
     goTo('idle');
     startSeq.current += 1;
     attemptId.current = null;
@@ -270,5 +270,14 @@ export function useDayFlow(): DayFlow {
     dispatch({ type: 'reset' });
   }, []);
 
-  return { ...state, start, retryFinish, backToOffice };
+  const backToOffice = useCallback(() => {
+    if (phase.current === 'ended') leave();
+  }, [leave]);
+
+  // Quitting mid-day: the attempt is dropped unfinished, so it earns no score and no report.
+  const exitDay = useCallback(() => {
+    if (phase.current === 'playing') leave();
+  }, [leave]);
+
+  return { ...state, start, retryFinish, backToOffice, exitDay };
 }
