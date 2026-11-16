@@ -4,7 +4,7 @@ A single-player, web-based 2D desk-simulator game that teaches students and teac
 
 **Play it:** <https://gatekeeper.matheeshapathirana.dev>
 
-![The office dashboard: the week's shifts, the leaderboard and the performance review](docs/screenshots/04-dashboard.png)
+![The office dashboard: the week's shifts, the leaderboard and the performance review](screenshots/04-dashboard.png)
 
 The player is the new cyber-safety officer at the fictional company **Ravenmoor**. Genuine and suspicious emails arrive on a simulated desktop in real time. The player inspects each one (sender, links, attachments, login pages) and decides whether to let it through or report it. Every decision is explained, so the player learns the warning signs as they play.
 
@@ -37,35 +37,35 @@ A right call scores points (faster is worth more). A wrong call costs points or 
 
 | Sign in | Register | One-time code |
 | --- | --- | --- |
-| ![Sign-in screen on the staff terminal](docs/screenshots/01-login.png) | ![Registration screen](docs/screenshots/02-register.png) | ![Six-digit keycode screen](docs/screenshots/03-keycode.png) |
+| ![Sign-in screen on the staff terminal](screenshots/01-login.png) | ![Registration screen](screenshots/02-register.png) | ![Six-digit keycode screen](screenshots/03-keycode.png) |
 
 New passwords are checked against Have I Been Pwned (only the first five characters of the SHA-1 hash leave the server), and every sign-in needs a six-digit code sent by email.
 
 ### The inbox
 
-![The desk: inbox on the left, an open phishing email on the right, and the status bar showing where the hovered link really goes](docs/screenshots/05-inbox.png)
+![The desk: inbox on the left, an open phishing email on the right, and the status bar showing where the hovered link really goes](screenshots/05-inbox.png)
 
 The sender's real address is always shown next to their name. Hovering a link shows its real destination in the bar along the bottom, just like a real browser.
 
 ### Feedback after every decision
 
-![The NICE CATCH! feedback card explaining why the email was phishing](docs/screenshots/06-feedback.png)
+![The NICE CATCH! feedback card explaining why the email was phishing](screenshots/06-feedback.png)
 
 ### Fake login pages
 
-![The in-game browser showing a fake CloudBox sign-in page on cloudbox-secure.com](docs/screenshots/07-fake-login.png)
+![The in-game browser showing a fake CloudBox sign-in page on cloudbox-secure.com](screenshots/07-fake-login.png)
 
 From Day 3, some links open an in-game browser. The address bar shows the full URL with the domain in bold. The fields are filled in already, so the player never types real details. Sign in if the page is genuine, or report it.
 
 ### Ransomware
 
-![The ransomware lock screen with a countdown and a Banana API puzzle](docs/screenshots/08-ransomware.png)
+![The ransomware lock screen with a countdown and a Banana API puzzle](screenshots/08-ransomware.png)
 
 Open a malicious attachment, or trust a malicious email, and the desk locks. The player has 60 seconds and three tries to find the digit hidden in a puzzle from the [Banana API](https://marcconrad.com/uob/banana/doc.php). The answer never leaves the server.
 
 ### End-of-day report
 
-![The shift report for Day 1: score, accuracy, every decision with what was missed, and accuracy per red flag](docs/screenshots/09-day-report.png)
+![The shift report for Day 1: score, accuracy, every decision with what was missed, and accuracy per red flag](screenshots/09-day-report.png)
 
 Each shift ends with a report: every decision, the red flags missed on wrong calls, and accuracy for each kind of red flag. The office dashboard adds those up across the week, and the leaderboard updates live in every open desk over Server-Sent Events.
 
