@@ -51,7 +51,6 @@ export type GameEvents = {
   dayStarted: { attemptId: string; day: number; clockSeconds: number };
   emailArrived: { scenario: PublicScenario };
   emailOpened: { scenarioId: string; openedAt: number };
-  senderInspected: { scenarioId: string };
   linkHovered: { url: string | null };
   /** A link with a page behind it was clicked; the Browser app shows that page. */
   linkOpened: { scenarioId: string; page: LoginPage; openedAt: number; decided: boolean };

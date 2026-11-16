@@ -21,7 +21,7 @@ export function VerdictButtons({ row }: { row: InboxRow }) {
 
   return (
     <div className="flex shrink-0 flex-wrap items-center gap-4 border-t-3 border-ink bg-paper px-7 py-4">
-      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+      <div className="flex min-w-[260px] flex-1 flex-col gap-0.5">
         <span className="font-display text-[22px] leading-tight text-ink">YOUR CALL, OFFICER</span>
         <span className="text-[13px] font-bold text-muted">Inspect the sender and links before you decide.</span>
         {row.error && (

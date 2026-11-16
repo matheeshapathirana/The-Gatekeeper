@@ -37,11 +37,11 @@ describe('gameBus', () => {
     const bus = createBus();
     const removed = vi.fn();
     const kept = vi.fn();
-    const unsubscribe = bus.on('senderInspected', removed);
-    bus.on('senderInspected', kept);
+    const unsubscribe = bus.on('emailOpened', removed);
+    bus.on('emailOpened', kept);
 
     unsubscribe();
-    bus.emit('senderInspected', { scenarioId: 'd1-a' });
+    bus.emit('emailOpened', { scenarioId: 'd1-a', openedAt: 1 });
 
     expect(removed).not.toHaveBeenCalled();
     expect(kept).toHaveBeenCalledOnce();

@@ -95,6 +95,8 @@ describe('DesktopShell', () => {
 
     act(() => gameBus.emit('linkHovered', { url: 'https://payflow-verify.net/login' }));
     expect(bar.textContent).toBe('https://payflow-verify.net/login');
+    expect(screen.getByText('payflow-verify.net').tagName).toBe('STRONG');
+    expect(screen.getByText('REAL DESTINATION')).toBeTruthy();
 
     act(() => gameBus.emit('linkHovered', { url: null }));
     expect(bar.textContent).toBe(STATUS_IDLE);
