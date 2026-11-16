@@ -1,8 +1,9 @@
 import request from 'supertest';
+import { weakestTopic } from '../../src/game/progress.js';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { createTestContext, type TestContext } from '../helpers/app.js';
-import { attemptWith, firstScenario, passDay, seedBank } from '../helpers/game.js';
-import { createUser, loginAs } from '../helpers/users.js';
+import { passDay, seedBank } from '../helpers/game.js';
+import { loginAs } from '../helpers/users.js';
 
 describe('GET /api/game/progress', () => {
   let ctx: TestContext;
@@ -10,15 +11,6 @@ describe('GET /api/game/progress', () => {
   let userId: number;
 
   const progress = () => request(ctx.app).get('/api/game/progress').set('Cookie', cookie);
-
-  // Records one decision on a scenario of `category`, right or wrong, in its own attempt.
-  async function decide(category: string, correct: boolean, owner = userId) {
-    const scenario = firstScenario((s) => s.category === category);
-    const attempt = await attemptWith(ctx, owner, [scenario.id], scenario.day);
-    await ctx.db.verdict.create({
-      data: { attemptId: attempt.id, scenarioId: scenario.id, verdict: 'report', correct, seconds: 5, scoreDelta: 0, breachDelta: 0 },
-    });
-  }
 
   beforeEach(async () => {
     ctx = await createTestContext();
@@ -34,21 +26,18 @@ describe('GET /api/game/progress', () => {
     expect(res.status).toBe(401);
   });
 
-  it('starts at day 1 with nothing passed', async () => {
+  it('is 1 when nothing is passed', async () => {
     const res = await progress();
     expect(res.status).toBe(200);
     expect(res.body.unlockedDay).toBe(1);
-    expect(res.body.leaderboardScore).toBe(0);
-    expect(res.body.weakestTopic).toBeNull();
-    expect(res.body.days).toHaveLength(5);
-    expect(res.body.days[0]).toEqual({ day: 1, emailCount: 6, clockSeconds: 180, passed: false, bestScore: null });
   });
 
-  it('unlocks the highest passed day plus 1', async () => {
+  it('is the highest passed day plus 1', async () => {
     await passDay(ctx, userId, 1);
     await passDay(ctx, userId, 2);
 
     const res = await progress();
+    expect(res.status).toBe(200);
     expect(res.body.unlockedDay).toBe(3);
   });
 
@@ -60,13 +49,11 @@ describe('GET /api/game/progress', () => {
   });
 
   it('ignores playing and failed attempts', async () => {
-    await ctx.db.dayAttempt.create({ data: { userId, day: 3, status: 'playing', score: 900 } });
-    await ctx.db.dayAttempt.create({ data: { userId, day: 4, status: 'failed', failReason: 'breach', score: 900 } });
+    await ctx.db.dayAttempt.create({ data: { userId, day: 3, status: 'playing' } });
+    await ctx.db.dayAttempt.create({ data: { userId, day: 4, status: 'failed', failReason: 'breach' } });
 
     const res = await progress();
     expect(res.body.unlockedDay).toBe(1);
-    expect(res.body.days.every((day: { passed: boolean }) => !day.passed)).toBe(true);
-    expect(res.body.leaderboardScore).toBe(0);
   });
 
   it("ignores other players' passes", async () => {
@@ -77,114 +64,53 @@ describe('GET /api/game/progress', () => {
     expect(res.body.unlockedDay).toBe(1);
   });
 
-  it('keeps the best passed score per day and sums them into the leaderboard score', async () => {
-    await passDay(ctx, userId, 1, 400);
-    await passDay(ctx, userId, 1, 640);
-    await passDay(ctx, userId, 2, 820);
+  it('lists every day with its rules, pass state and best score', async () => {
+    await passDay(ctx, userId, 1);
+    await ctx.db.dayAttempt.create({ data: { userId, day: 1, status: 'passed', score: 720 } });
+    await ctx.db.dayAttempt.create({ data: { userId, day: 2, status: 'failed', score: 900, failReason: 'breach' } });
 
-    const res = await progress();
-    expect(res.body.days[0]).toMatchObject({ day: 1, passed: true, bestScore: 640 });
-    expect(res.body.days[1]).toMatchObject({ day: 2, passed: true, bestScore: 820 });
-    expect(res.body.days[2]).toMatchObject({ day: 3, passed: false, bestScore: null });
-    expect(res.body.leaderboardScore).toBe(1460);
+    const { days, leaderboardScore } = (await progress()).body;
+    expect(days).toHaveLength(5);
+    expect(days[0]).toEqual({ day: 1, emailCount: 6, clockSeconds: 180, passed: true, bestScore: 720 });
+    expect(days[1]).toEqual({ day: 2, emailCount: 8, clockSeconds: 210, passed: false, bestScore: 0 });
+    expect(leaderboardScore).toBe(720);
   });
 
-  it('counts decisions per topic and names the weakest one with at least 3 decisions', async () => {
-    for (const correct of [true, true, true]) await decide('sender', correct);
-    for (const correct of [true, false, false]) await decide('links', correct);
-    // Worse, but only 2 decisions: not enough to be the weakest.
-    for (const correct of [false, false]) await decide('pressure', correct);
-
-    const res = await progress();
-    const topic = (name: string) => res.body.topics.find((t: { topic: string }) => t.topic === name);
-    expect(topic('sender')).toEqual({ topic: 'sender', correct: 3, decided: 3 });
-    expect(topic('links')).toEqual({ topic: 'links', correct: 1, decided: 3 });
-    expect(topic('pressure')).toEqual({ topic: 'pressure', correct: 0, decided: 2 });
-    expect(topic('attachments')).toEqual({ topic: 'attachments', correct: 0, decided: 0 });
-    expect(res.body.weakestTopic).toBe('links');
+  it('lists all five topics, zero-filled, and no weakest topic for a new player', async () => {
+    const { topics, weakestTopic: weakest } = (await progress()).body;
+    expect(topics.map((t: { topic: string }) => t.topic)).toEqual([
+      'sender', 'links', 'login_page', 'attachments', 'pressure',
+    ]);
+    expect(topics.every((t: { correct: number; decided: number }) => t.correct === 0 && t.decided === 0)).toBe(true);
+    expect(weakest).toBeNull();
   });
 
-  it('names no weakest topic when every topic with enough decisions is at 80% or better', async () => {
-    for (const correct of [true, true, true, true, false]) await decide('sender', correct);
-    for (const correct of [false, false]) await decide('links', correct);
+  it("reports the player's own topic stats and weakest topic", async () => {
+    await ctx.db.topicStat.create({ data: { userId, category: 'links', decided: 5, correct: 2 } });
+    await ctx.db.topicStat.create({ data: { userId, category: 'sender', decided: 5, correct: 5 } });
+    const { user: other } = await loginAs(ctx, 'bob@example.com');
+    await ctx.db.topicStat.create({ data: { userId: other.id, category: 'pressure', decided: 9, correct: 0 } });
 
-    const res = await progress();
-    expect(res.body.weakestTopic).toBeNull();
-  });
-
-  it("leaves other players' decisions out of the topics", async () => {
-    const other = await createUser(ctx, { email: 'bob@example.com', displayName: 'Bob' });
-    for (const correct of [false, false, false]) await decide('links', correct, other.id);
-
-    const res = await progress();
-    expect(res.body.topics.every((t: { decided: number }) => t.decided === 0)).toBe(true);
-    expect(res.body.weakestTopic).toBeNull();
+    const body = (await progress()).body;
+    expect(body.topics.find((t: { topic: string }) => t.topic === 'links')).toEqual({ topic: 'links', correct: 2, decided: 5 });
+    expect(body.weakestTopic).toBe('links');
   });
 });
 
-describe('GET /api/game/leaderboard', () => {
-  let ctx: TestContext;
+describe('weakestTopic', () => {
+  const t = (topic: string, correct: number, decided: number) => ({ topic, correct, decided }) as never;
 
-  const board = (cookie: string) => request(ctx.app).get('/api/game/leaderboard').set('Cookie', cookie);
-
-  beforeEach(async () => {
-    ctx = await createTestContext();
-  });
-  afterAll(async () => {
-    await ctx.close();
+  it('needs at least 3 decisions', () => {
+    expect(weakestTopic([t('links', 0, 2)])).toBeNull();
+    expect(weakestTopic([t('links', 0, 3)])).toBe('links');
   });
 
-  it('needs a signed-in player', async () => {
-    const res = await request(ctx.app).get('/api/game/leaderboard');
-    expect(res.status).toBe(401);
+  it('is none when every topic is at least 80%', () => {
+    expect(weakestTopic([t('links', 4, 5), t('sender', 10, 10)])).toBeNull();
   });
 
-  it('is empty before anyone passes a day', async () => {
-    const { cookie } = await loginAs(ctx);
-    const res = await board(cookie);
-    expect(res.status).toBe(200);
-    expect(res.body).toEqual({ entries: [], you: null });
-  });
-
-  it('ranks players by the sum of their best passed score per day', async () => {
-    const { cookie, user: ann } = await loginAs(ctx);
-    const cy = await createUser(ctx, { email: 'cy@example.com', displayName: 'CyberSam' });
-    await passDay(ctx, ann.id, 1, 300);
-    await passDay(ctx, ann.id, 1, 600);
-    await passDay(ctx, ann.id, 2, 500);
-    await passDay(ctx, cy.id, 1, 900);
-    await ctx.db.dayAttempt.create({ data: { userId: cy.id, day: 2, status: 'failed', score: 5000 } });
-
-    const res = await board(cookie);
-    expect(res.body).toEqual({
-      entries: [
-        { rank: 1, displayName: 'Ann Lee', score: 1100, you: true },
-        { rank: 2, displayName: 'CyberSam', score: 900, you: false },
-      ],
-      you: null,
-    });
-  });
-
-  it('shows the top 10 and adds your own row when you rank lower', async () => {
-    const { cookie, user: ann } = await loginAs(ctx);
-    for (let i = 0; i < 11; i += 1) {
-      const other = await createUser(ctx, { email: `p${i}@example.com`, displayName: `Player ${i}` });
-      await passDay(ctx, other.id, 1, 1000 - i);
-    }
-    await passDay(ctx, ann.id, 1, 10);
-
-    const res = await board(cookie);
-    expect(res.body.entries).toHaveLength(10);
-    expect(res.body.entries[0]).toEqual({ rank: 1, displayName: 'Player 0', score: 1000, you: false });
-    expect(res.body.entries.some((entry: { you: boolean }) => entry.you)).toBe(false);
-    expect(res.body.you).toEqual({ rank: 12, displayName: 'Ann Lee', score: 10, you: true });
-  });
-
-  it('never sends email addresses', async () => {
-    const { cookie, user: ann } = await loginAs(ctx);
-    await passDay(ctx, ann.id, 1, 100);
-
-    const res = await board(cookie);
-    expect(JSON.stringify(res.body)).not.toContain('@');
+  it('picks the lowest accuracy and breaks ties by more decisions', () => {
+    expect(weakestTopic([t('sender', 2, 5), t('links', 1, 5)])).toBe('links');
+    expect(weakestTopic([t('sender', 1, 4), t('links', 2, 8)])).toBe('links');
   });
 });

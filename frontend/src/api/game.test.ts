@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from './client';
-import { fetchNext, fetchProgress, finishAttempt, startAttempt } from './game';
+import { fetchLeaderboard, fetchNext, fetchProgress, finishAttempt, startAttempt } from './game';
 
 let fetchMock: ReturnType<typeof vi.fn>;
 
@@ -67,6 +67,17 @@ describe('game API', () => {
 
     await expect(fetchProgress()).resolves.toEqual({ unlockedDay: 2 });
     expect(lastCall()).toMatchObject({ path: '/api/game/progress', method: 'GET', body: undefined });
+  });
+
+  it('fetchLeaderboard gets the top 10 and your row', async () => {
+    const board = {
+      entries: [{ rank: 1, displayName: 'Bea', score: 900, you: false }],
+      you: { rank: 14, displayName: 'Ann Lee', score: 50, you: true },
+    };
+    fetchMock.mockResolvedValue(json(board));
+
+    await expect(fetchLeaderboard()).resolves.toEqual(board);
+    expect(lastCall()).toMatchObject({ path: '/api/game/leaderboard', method: 'GET', body: undefined });
   });
 
   it('rejects with an ApiError carrying the server code on a 4xx', async () => {

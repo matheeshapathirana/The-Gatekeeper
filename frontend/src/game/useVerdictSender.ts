@@ -33,6 +33,8 @@ export function useVerdictSender(): void {
       if (stale()) return;
       gameBus.emit('verdictResolved', { scenarioId, result });
       gameBus.emit('breachChanged', { breach: result.breach });
+      // A malicious attachment trusted as Safe still locks the desk (spec §3, "Triggers").
+      if (result.ransomwareIncidentId) gameBus.emit('ransomwareTriggered', { incidentId: result.ransomwareIncidentId });
       if (result.dayFailed) gameBus.emit('dayEnded', { reason: 'breach' });
     } catch (error) {
       if (stale()) return;

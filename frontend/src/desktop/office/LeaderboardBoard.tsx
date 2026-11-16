@@ -1,6 +1,8 @@
 import { useId } from 'react';
-import type { Leaderboard, LeaderboardEntry } from '@/api/game';
+import type { Leaderboard } from '@/api/game';
 import { cn } from '@/lib/utils';
+
+type LeaderboardEntry = Leaderboard['entries'][number];
 
 // Rows on the board: the top of the list, then a gap and the player's own row when they rank lower.
 const SHOWN = 5;

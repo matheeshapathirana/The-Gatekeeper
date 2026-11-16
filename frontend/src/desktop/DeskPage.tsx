@@ -1,10 +1,15 @@
 import { useState } from 'react';
 import type { DaySummary } from '@/api/game';
 import { useAuth } from '@/auth/AuthContext';
+import { BrowserApp } from '@/browser/BrowserApp';
+import { useBrowser } from '@/browser/useBrowser';
 import { useArrivals } from '@/game/useArrivals';
 import { useDayClock } from '@/game/useDayClock';
 import { useDayFlow } from '@/game/useDayFlow';
+import { useLeaderboardStream } from '@/game/useLeaderboardStream';
 import { MailApp } from '@/mail/MailApp';
+import { LockScreen } from '@/ransomware/LockScreen';
+import { useOpenIncident } from '@/ransomware/useOpenIncident';
 import { DayEndScreen } from './DayEndScreen';
 import { DayStartScreen } from './DayStartScreen';
 import { DesktopShell } from './DesktopShell';
@@ -19,10 +24,14 @@ export function DeskPage() {
   const playing = flow.phase === 'playing';
   const clock = useDayClock(flow.rule, playing);
   useArrivals({ attemptId: flow.attemptId, rule: flow.rule, activeMs: clock.activeMs, running: playing });
+  const browser = useBrowser();
+  const browserOpen = browser.state.status !== 'closed';
+  const incidentId = useOpenIncident();
+  useLeaderboardStream();
 
   // Starting a day clears the flow's day and summary. A start from the report (replay, next day) keeps
   // that report on screen until the new day begins, instead of flashing the whole office in between.
-  const [report, setReport] = useState<{ day: number; summary: DaySummary | null } | null>(null);
+  const [report, setReport] = useState<{ day: number; summary: DaySummary | null; attemptId: string | null } | null>(null);
   const startingFromReport = flow.phase === 'starting' && report !== null;
 
   const showStart = flow.phase === 'idle' || (flow.phase === 'starting' && report === null);
@@ -35,22 +44,35 @@ export function DeskPage() {
     void flow.start(picked);
   };
   const startFromReport = (picked: number) => {
-    setReport({ day, summary: flow.summary });
+    setReport({ day, summary: flow.summary, attemptId: flow.attemptId });
     void flow.start(picked);
   };
 
   return (
     <>
       {/* Behind an overlay the desk takes no focus, clicks or keys. */}
-      <div inert={showStart || showEnd} className="contents">
-        <DesktopShell secondsLeft={flow.rule ? clock.secondsLeft : undefined}>
-          {/* While `ending`, the last feedback card is still open and Esc must be able to close it. */}
-          <MailApp shortcutsEnabled={playing || flow.phase === 'ending'} />
+      <div inert={showStart || showEnd || incidentId !== null} className="contents">
+        <DesktopShell secondsLeft={flow.rule ? clock.secondsLeft : undefined} browserOpen={browserOpen}>
+          {/* The browser takes the Inbox's place; the Inbox stays mounted underneath so it keeps its rows. */}
+          <div hidden={browserOpen} className={browserOpen ? undefined : 'contents'}>
+            {/* While `ending`, the last feedback card is still open and Esc must be able to close it. */}
+            <MailApp
+              shortcutsEnabled={(playing || flow.phase === 'ending') && !browserOpen && incidentId === null}
+              schedule={flow.rule ? { ...flow.rule, activeMs: clock.activeMs } : null}
+            />
+          </div>
+          {browser.state.status !== 'closed' && (
+            <BrowserApp state={browser.state} playerEmail={user?.email ?? 'you@ravenmoor.com'} onClose={browser.close} />
+          )}
         </DesktopShell>
       </div>
 
+      {/* Keyed by incident: the lock screen's hook does not reset when the id changes. */}
+      {incidentId !== null && <LockScreen key={incidentId} incidentId={incidentId} />}
+
       {showStart && (
         <DayStartScreen
+          playerId={user?.id ?? null}
           starting={flow.phase === 'starting'}
           error={flow.startError}
           onStart={startFromOffice}
@@ -61,6 +83,7 @@ export function DeskPage() {
       {showEnd && (
         <DayEndScreen
           day={day}
+          attemptId={startingFromReport ? report.attemptId : flow.attemptId}
           summary={summary}
           error={startingFromReport ? null : flow.finishError}
           starting={startingFromReport}

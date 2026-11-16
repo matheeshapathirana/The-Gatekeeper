@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fetchLeaderboard, fetchProgress, type Leaderboard, type Progress } from '@/api/game';
 import { DayStartScreen } from './DayStartScreen';
+import { hasSeenHowToPlay, markHowToPlaySeen } from './howToPlaySeen';
 import { boardRows } from './office/LeaderboardBoard';
 
 vi.mock('@/api/game');
@@ -18,7 +19,7 @@ function makeProgress(change: Partial<Progress> = {}): Progress {
       emailCount: 8,
       clockSeconds: 210,
       passed: day < unlockedDay,
-      bestScore: day < unlockedDay ? 600 + day * 40 : null,
+      bestScore: day < unlockedDay ? 600 + day * 40 : 0,
     })),
     topics: [],
     weakestTopic: null,
@@ -35,6 +36,9 @@ const entry = (rank: number, you = false) => ({
 });
 
 beforeEach(() => {
+  localStorage.clear();
+  // The first-visit card has its own tests below; the rest of the office tests start with it seen.
+  markHowToPlaySeen(7);
   progressMock.mockReset();
   progressMock.mockResolvedValue(makeProgress());
   boardMock.mockReset();
@@ -50,7 +54,7 @@ const coach = () => screen.getByRole('complementary', { name: "Coach's note" });
 const flush = () => act(async () => {});
 
 async function renderOffice(props: Partial<Parameters<typeof DayStartScreen>[0]> = {}) {
-  const view = render(<DayStartScreen starting={false} error={null} onStart={vi.fn()} {...props} />);
+  const view = render(<DayStartScreen playerId={7} starting={false} error={null} onStart={vi.fn()} {...props} />);
   await flush();
   return view;
 }
@@ -153,10 +157,10 @@ describe('DayStartScreen', () => {
     const { rerender } = await renderOffice();
     expect(document.activeElement).toBe(startButton());
 
-    rerender(<DayStartScreen starting error={null} onStart={vi.fn()} />);
+    rerender(<DayStartScreen playerId={7} starting error={null} onStart={vi.fn()} />);
     expect(document.activeElement).toBe(screen.getByRole('dialog'));
 
-    rerender(<DayStartScreen starting={false} error="Day 2 is locked." onStart={vi.fn()} />);
+    rerender(<DayStartScreen playerId={7} starting={false} error="Day 2 is locked." onStart={vi.fn()} />);
     expect(document.activeElement).toBe(startButton());
   });
 
@@ -300,5 +304,90 @@ describe('boardRows', () => {
     expect(inTen.you?.rank).toBe(8);
 
     expect(boardRows(board(10, undefined, entry(14, true))).you?.rank).toBe(14);
+  });
+});
+
+describe('how to play', () => {
+  // makeProgress has no decided topics, so it is the "never played" player.
+  beforeEach(() => localStorage.clear());
+  afterEach(() => vi.restoreAllMocks());
+
+  const card = () => screen.queryByRole('dialog', { name: /how to play/i });
+  const start = (playerId: number | null = 7) =>
+    render(<DayStartScreen playerId={playerId} starting={false} error={null} onStart={vi.fn()} />);
+  const topics = (['sender', 'links', 'login_page', 'attachments', 'pressure'] as const).map((topic) => ({ topic, correct: 0, decided: 0 }));
+  const noPlay = makeProgress({ unlockedDay: 1, topics });
+  const played: Progress = { ...noPlay, topics: noPlay.topics.map((t, i) => (i === 0 ? { ...t, decided: 2, correct: 1 } : t)) };
+
+  it('opens once for a player who has never decided an email', async () => {
+    start();
+    expect(card()).toBeNull(); // not before the progress reply
+    await flush();
+    expect(card()).not.toBeNull();
+    // The office behind the card is inert.
+    expect(screen.getByRole('dialog', { name: /this week/i, hidden: true }).firstElementChild?.hasAttribute('inert')).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: /skip/i }));
+    expect(card()).toBeNull();
+    expect(hasSeenHowToPlay(7)).toBe(true);
+    cleanup();
+    start();
+    await flush();
+    expect(card()).toBeNull(); // seen: never again
+  });
+
+  it('stays closed for a returning player, and when progress fails', async () => {
+    progressMock.mockResolvedValue(played);
+    start();
+    await flush();
+    expect(card()).toBeNull();
+    cleanup();
+    progressMock.mockRejectedValue(new Error('down'));
+    start();
+    await flush();
+    expect(card()).toBeNull();
+  });
+
+  it('still shows for a second never-played player on the same browser', async () => {
+    markHowToPlaySeen(7);
+    start(8);
+    await flush();
+    expect(card()).not.toBeNull();
+  });
+
+  it('reopens from the button, even while a day is starting, and Esc closes it', async () => {
+    markHowToPlaySeen(7);
+    render(<DayStartScreen playerId={7} starting error={null} onStart={vi.fn()} />);
+    await flush();
+    fireEvent.keyDown(window, { key: 'Escape' }); // closed: nothing happens
+    expect(card()).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /how to play/i }));
+    expect(card()).not.toBeNull();
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(card()).toBeNull();
+  });
+
+  it('does not reopen when the progress reply lands after a manual open and close', async () => {
+    let reply!: (p: Progress) => void;
+    progressMock.mockReturnValue(new Promise((r) => (reply = r)));
+    start();
+    fireEvent.click(screen.getByRole('button', { name: /how to play/i }));
+    fireEvent.click(screen.getByRole('button', { name: /skip/i }));
+    await act(async () => reply(noPlay));
+    expect(card()).toBeNull();
+  });
+
+  it('works when storage throws', async () => {
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('blocked');
+    });
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('blocked');
+    });
+    start();
+    await flush();
+    expect(card()).not.toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /skip/i }));
+    expect(card()).toBeNull();
+    expect(startButton().disabled).toBe(false);
   });
 });

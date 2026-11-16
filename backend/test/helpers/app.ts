@@ -2,7 +2,8 @@ import type { Express } from 'express';
 import { createApp } from '../../src/app.js';
 import { loadConfig, type Config } from '../../src/config.js';
 import { createDbClient, type DbClient } from '../../src/db/client.js';
-import { RecordingEmailSender } from './fakes.js';
+import { createSseHub, type SseHub } from '../../src/sse/sseHub.js';
+import { FakePuzzleProvider, RecordingEmailSender } from './fakes.js';
 
 export interface TestClock {
   current: Date;
@@ -15,6 +16,8 @@ export interface TestContext {
   config: Config;
   clock: TestClock;
   email: RecordingEmailSender;
+  puzzles: FakePuzzleProvider;
+  sse: SseHub;
   close(): Promise<void>;
 }
 
@@ -38,6 +41,7 @@ async function emptyAllTables(db: DbClient) {
     db.dayAttempt.deleteMany(),
     db.loginChallenge.deleteMany(),
     db.auditLog.deleteMany(),
+    db.topicStat.deleteMany(),
     db.scenario.deleteMany(),
     db.user.deleteMany(),
   ]);
@@ -63,7 +67,11 @@ export async function createTestContext(): Promise<TestContext> {
 
   const email = new RecordingEmailSender();
 
-  const app = createApp({ db, config, email, now: () => clock.current });
+  const puzzles = new FakePuzzleProvider();
+
+  const sse = createSseHub();
+
+  const app = createApp({ db, config, email, puzzles, sse, now: () => clock.current });
 
   return {
     app,
@@ -71,6 +79,8 @@ export async function createTestContext(): Promise<TestContext> {
     config,
     clock,
     email,
+    puzzles,
+    sse,
     async close() {
       sharedDb = undefined;
       await db.$disconnect();

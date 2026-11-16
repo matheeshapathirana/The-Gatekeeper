@@ -6,7 +6,7 @@ function readConfig(): Config {
     return loadConfig(process.env);
   } catch (error) {
     console.error(error instanceof Error ? error.message : error);
-    console.error('Copy backend/.env.example to backend/.env and fill it in.');
+    console.error('Env Error');
     process.exit(1);
   }
 }

@@ -1,57 +1,43 @@
-import { Router, type Request } from 'express';
-import type { AppDeps } from '../app.js';
+import { Router } from 'express';
+import type { RouteDeps } from '../app.js';
 import { authedUser, createRequireAuth } from '../auth/requireAuth.js';
 import { AppError } from '../errors.js';
 import { parseBody } from '../validate.js';
+import { announceDayCompleted } from './announce.js';
 import { dayRules, type Day } from './dayRules.js';
-import { leaderboard, playerProgress } from './progress.js';
+import { attemptOver, createAttemptGuards } from './guards.js';
+import { leaderboardFor } from './leaderboard.js';
+import { expireIfDue, SOLVED_CLOCK_BONUS_SECONDS, triggerIncident } from './incidents.js';
+import { createRansomwareRouter } from './ransomwareRoutes.js';
+import { progressFor } from './progress.js';
+import { dayReport } from './report.js';
 import { pickScenarios, toPublicScenario } from './publicScenario.js';
 import { finishAttemptSchema, startAttemptSchema, verdictSchema } from './schemas.js';
 import { BREACH_LIMIT, judgeVerdict } from './scoring.js';
 import { attemptSummary } from './summary.js';
 
-// A client's clock and ours drift a little, so a day may be finished this long before its time is up.
 const CLOCK_TOLERANCE_MS = 2000;
 
-const attemptOver = () => new AppError(409, 'ATTEMPT_OVER', 'This day has already ended.');
-
-export function createGameRouter(deps: AppDeps): Router {
-  const { db, now = () => new Date() } = deps;
+export function createGameRouter(deps: RouteDeps): Router {
+  const { db, events, now = () => new Date() } = deps;
+  const { ownedAttempt, playingAttempt } = createAttemptGuards(deps);
   const router = Router();
   router.use(createRequireAuth(deps));
+  router.use(createRansomwareRouter(deps));
 
-  // An attempt that exists and belongs to the player, whether or not it is still being played.
-  async function ownedAttempt(req: Request) {
-    const user = authedUser(req);
-    const attempt = await db.dayAttempt.findUnique({ where: { id: String(req.params.id) } });
-    if (!attempt) throw new AppError(404, 'ATTEMPT_NOT_FOUND', 'No such attempt.');
-    if (attempt.userId !== user.id) throw new AppError(403, 'NOT_YOUR_ATTEMPT', 'This attempt belongs to another player.');
-    return { user, attempt };
-  }
-
-  // Routes that change a day act on one that is still being played.
-  async function playingAttempt(req: Request) {
-    const owned = await ownedAttempt(req);
-    if (owned.attempt.status !== 'playing') throw attemptOver();
-    return owned;
-  }
-
-  // The furthest day this player may start (the one after their highest passed day, never past day 5),
-  // their best score per day, accuracy per red-flag topic and leaderboard score.
   router.get('/progress', async (req, res) => {
-    res.json(await playerProgress(db, authedUser(req).id));
+    res.json(await progressFor(db, authedUser(req).id));
   });
 
-  // The top 10 by leaderboard score, plus the player's own row when they rank lower.
   router.get('/leaderboard', async (req, res) => {
-    res.json(await leaderboard(db, authedUser(req).id));
+    res.json(await leaderboardFor(db, authedUser(req).id));
   });
 
   router.post('/attempts', async (req, res) => {
     const user = authedUser(req);
     const { day } = parseBody(startAttemptSchema, req.body);
 
-    // Days unlock in order: day N needs a passed attempt on day N − 1.
+    // Days unlock in order
     if (day > 1) {
       const passed = await db.dayAttempt.findFirst({
         where: { userId: user.id, day: day - 1, status: 'passed' },
@@ -76,14 +62,14 @@ export function createGameRouter(deps: AppDeps): Router {
       },
     });
 
-    res.status(201).json({ attemptId: attempt.id, day, ...rule });
+    const arrivalSeconds = deps.config.ARRIVAL_SECONDS ?? rule.arrivalSeconds;
+    res.status(201).json({ attemptId: attempt.id, day, ...rule, arrivalSeconds });
   });
 
   router.get('/attempts/:id/next', async (req, res) => {
     const { user, attempt } = await playingAttempt(req);
 
     // Claim the next unserved email. The servedAt guard means two quick calls never serve the
-    // same one: whoever loses the race simply tries the next position.
     for (;;) {
       const next = await db.attemptScenario.findFirst({
         where: { attemptId: attempt.id, servedAt: null },
@@ -108,7 +94,7 @@ export function createGameRouter(deps: AppDeps): Router {
   });
 
   router.post('/attempts/:id/verdicts', async (req, res) => {
-    const { attempt } = await playingAttempt(req);
+    const { user, attempt } = await playingAttempt(req);
     const { scenarioId, verdict, seconds } = parseBody(verdictSchema, req.body);
 
     const slot = await db.attemptScenario.findUnique({
@@ -125,11 +111,7 @@ export function createGameRouter(deps: AppDeps): Router {
 
     const judgement = judgeVerdict(scenario, verdict, seconds);
 
-    // The verdict row and the attempt totals change together or not at all. Neither statement
-    // can fail on a conflict, so the transaction only ever rolls back from an AppError thrown here.
-    // Malicious attachments (ransomware) arrive with Day 4 in Phase 3.
-    const updated = await db.$transaction(async (tx) => {
-      // The unique (attempt, scenario) index decides which of two racing verdicts counts.
+    const { updated, triggered } = await db.$transaction(async (tx) => {
       const { count } = await tx.verdict.createMany({
         data: { attemptId: attempt.id, scenarioId, verdict, seconds, ...judgement },
         skipDuplicates: true,
@@ -142,13 +124,36 @@ export function createGameRouter(deps: AppDeps): Router {
       });
       // Another request ended the day after playingAttempt() looked.
       if (!totals) throw attemptOver();
-      if (totals.breach < BREACH_LIMIT) return totals;
 
-      return tx.dayAttempt.update({
-        where: { id: attempt.id },
-        data: { breach: BREACH_LIMIT, status: 'failed', failReason: 'breach', endedAt: now() },
-      });
+      const updated =
+        totals.breach < BREACH_LIMIT
+          ? totals
+          : await tx.dayAttempt.update({
+              where: { id: attempt.id },
+              data: { breach: BREACH_LIMIT, status: 'failed', failReason: 'breach', endedAt: now() },
+            });
+
+      // Trusting an email with a malicious file locks the screen, unless the breach just ended the day.
+      const trusted = verdict === 'safe' || verdict === 'signed_in';
+      const triggered =
+        trusted && scenario.maliciousAttachment && updated.status === 'playing'
+          ? await triggerIncident(tx, attempt.id, scenarioId, now())
+          : null;
+      return { updated, triggered };
     });
+    const incident = triggered?.incident;
+
+    await events.emit('verdict.recorded', {
+      userId: user.id,
+      attemptId: attempt.id,
+      scenarioId,
+      category: scenario.category,
+      correct: judgement.correct,
+    });
+    if (triggered?.created) {
+      await events.emit('ransomware.triggered', { userId: user.id, attemptId: attempt.id, incidentId: triggered.incident.id });
+    }
+    if (updated.status === 'failed') await announceDayCompleted(events, updated);
 
     res.json({
       ...judgement,
@@ -157,32 +162,59 @@ export function createGameRouter(deps: AppDeps): Router {
       redFlags: scenario.redFlags,
       explanation: scenario.explanation,
       dayFailed: updated.status === 'failed',
+      // Only an incident that is still open has a lock screen to show.
+      ...(incident?.status === 'open' && { ransomwareIncidentId: incident.id }),
     });
   });
 
+  router.get('/attempts/:id/report', async (req, res) => {
+    const { user, attempt } = await ownedAttempt(req);
+    if (attempt.status === 'playing') throw new AppError(409, 'ATTEMPT_NOT_OVER', 'The day is still being played.');
+    res.json(await dayReport(db, attempt, user));
+  });
+
   router.post('/attempts/:id/finish', async (req, res) => {
-    const { attempt } = await ownedAttempt(req);
+    const { user, attempt } = await ownedAttempt(req);
     const { reason } = parseBody(finishAttemptSchema, req.body);
 
-    // A day that has already ended just reports how it went, so a retried request is harmless.
     if (attempt.status !== 'playing') {
       res.json(await attemptSummary(db, attempt));
       return;
+    }
+
+    // A day cannot end while a lock screen is up.
+    const open = await db.ransomwareIncident.findMany({ where: { attemptId: attempt.id, status: 'open' } });
+    if (open.length > 0) {
+      const incidents = [];
+      for (const incident of open) incidents.push(await expireIfDue(deps, user.id, incident, now()));
+      const current = await db.dayAttempt.findUniqueOrThrow({ where: { id: attempt.id } });
+      if (current.status !== 'playing') {
+        res.json(await attemptSummary(db, current));
+        return;
+      }
+      if (incidents.some(({ status }) => status === 'open')) {
+        throw new AppError(409, 'INCIDENT_OPEN', 'Deal with the ransomware incident first.');
+      }
     }
 
     const { emailCount, clockSeconds } = dayRules[attempt.day as Day];
     if (reason === 'all_decided') {
       const decided = await db.verdict.count({ where: { attemptId: attempt.id } });
       if (decided !== emailCount) throw new AppError(409, 'NOT_ALL_DECIDED', 'Some emails are still waiting for a decision.');
-    } else if (now().getTime() - attempt.startedAt.getTime() < clockSeconds * 1000 - CLOCK_TOLERANCE_MS) {
-      throw new AppError(409, 'TOO_EARLY', 'The day is not over yet.');
+    } else {
+      // Every incident the player solved shortens the day by its clock bonus.
+      const solved = await db.ransomwareIncident.count({ where: { attemptId: attempt.id, status: 'solved' } });
+      const requiredMs = (clockSeconds - solved * SOLVED_CLOCK_BONUS_SECONDS) * 1000 - CLOCK_TOLERANCE_MS;
+      if (now().getTime() - attempt.startedAt.getTime() < requiredMs) {
+        throw new AppError(409, 'TOO_EARLY', 'The day is not over yet.');
+      }
     }
 
-    // Only one of two simultaneous finishes matches a playing row; the other reads the winner's result.
     const [passed] = await db.dayAttempt.updateManyAndReturn({
       where: { id: attempt.id, status: 'playing' },
       data: { status: 'passed', endedAt: now() },
     });
+    if (passed) await announceDayCompleted(events, passed);
     const final = passed ?? (await db.dayAttempt.findUniqueOrThrow({ where: { id: attempt.id } }));
 
     res.json(await attemptSummary(db, final));

@@ -1,12 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import { Router } from 'express';
-import type { AppDeps } from '../app.js';
-import { isRecordNotFound, isUniqueViolation } from '../db/errors.js';
+import type { RouteDeps } from '../app.js';
+import { isUniqueViolation } from '../db/errors.js';
 import { AppError } from '../errors.js';
 import { parseBody } from '../validate.js';
 import { SESSION_COOKIE, sessionCookieOptions, signSession } from './jwt.js';
 import {
-  MAX_ATTEMPTS,
   MAX_RESENDS,
   OTP_TTL_MS,
   RESEND_GAP_MS,
@@ -29,8 +28,8 @@ const challengeGone = () =>
 const emailUnavailable = () =>
   new AppError(503, 'EMAIL_UNAVAILABLE', "We couldn't send your code. Try again in a minute.");
 
-export function createAuthRouter(deps: AppDeps): Router {
-  const { db, config, email, now = () => new Date() } = deps;
+export function createAuthRouter(deps: RouteDeps): Router {
+  const { db, config, email, events, now = () => new Date() } = deps;
   const requireAuth = createRequireAuth(deps);
   const router = Router();
 
@@ -38,15 +37,15 @@ export function createAuthRouter(deps: AppDeps): Router {
     const { email: address, displayName, password } = parseBody(registerSchema, req.body);
 
     const passwordHash = await hashPassword(password);
-    try {
-      const user = await db.user.create({ data: { email: address, displayName, passwordHash } });
-      res.status(201).json({ user: toPublicUser(user) });
-    } catch (error) {
+    const user = await db.user.create({ data: { email: address, displayName, passwordHash } }).catch((error) => {
       if (isUniqueViolation(error)) {
         throw new AppError(409, 'EMAIL_TAKEN', 'An account with this email already exists.');
       }
       throw error;
-    }
+    });
+
+    await events.emit('user.registered', { userId: user.id });
+    res.status(201).json({ user: toPublicUser(user) });
   });
 
   // Step one of two: the password. Success emails a code and hands back a challenge to answer it.
@@ -75,6 +74,7 @@ export function createAuthRouter(deps: AppDeps): Router {
       throw emailUnavailable();
     }
 
+    await events.emit('otp.sent', { userId: user.id, challengeId });
     res.json({ challengeId, expiresAt: expiresAt.toISOString(), emailHint: emailHint(user.email) });
   });
 
@@ -87,32 +87,13 @@ export function createAuthRouter(deps: AppDeps): Router {
       include: { user: true },
     });
     const current = now();
-    if (
-      !challenge ||
-      challenge.consumedAt ||
-      challenge.attempts >= MAX_ATTEMPTS ||
-      challenge.expiresAt <= current
-    ) {
+    if (!challenge || challenge.consumedAt || challenge.expiresAt <= current) {
       throw challengeGone();
     }
 
-    // Use up an attempt before comparing, in one conditional update: many simultaneous
-    // guesses cannot all slip past a check-then-increment.
-    let attempts: number;
-    try {
-      ({ attempts } = await db.loginChallenge.update({
-        where: { id: challengeId, consumedAt: null, attempts: { lt: MAX_ATTEMPTS } },
-        data: { attempts: { increment: 1 } },
-      }));
-    } catch (error) {
-      if (isRecordNotFound(error)) throw challengeGone();
-      throw error;
-    }
-
     if (!codesMatch(challenge.codeHash, hashCode(challengeId, code))) {
-      throw new AppError(401, 'INVALID_CODE', 'That code is not right.', {
-        attemptsLeft: MAX_ATTEMPTS - attempts,
-      });
+      await events.emit('otp.failed', { userId: challenge.user.id, challengeId });
+      throw new AppError(401, 'INVALID_CODE', 'That code is not right.');
     }
 
     // Single use: only one of two simultaneous correct submissions can consume the challenge.
@@ -127,6 +108,7 @@ export function createAuthRouter(deps: AppDeps): Router {
       config,
       current,
     );
+    await events.emit('user.loggedIn', { userId: challenge.user.id });
     res
       .cookie(SESSION_COOKIE, token, sessionCookieOptions(config))
       .json({ user: toPublicUser(challenge.user) });
@@ -140,12 +122,7 @@ export function createAuthRouter(deps: AppDeps): Router {
       include: { user: true },
     });
     const current = now();
-    if (
-      !challenge ||
-      challenge.consumedAt ||
-      challenge.attempts >= MAX_ATTEMPTS ||
-      challenge.expiresAt <= current
-    ) {
+    if (!challenge || challenge.consumedAt || challenge.expiresAt <= current) {
       throw challengeGone();
     }
 
@@ -178,6 +155,7 @@ export function createAuthRouter(deps: AppDeps): Router {
       where: { id: challengeId },
       data: { codeHash: hashCode(challengeId, code), expiresAt, resends: { increment: 1 } },
     });
+    await events.emit('otp.sent', { userId: challenge.user.id, challengeId });
     res.json({ expiresAt: expiresAt.toISOString() });
   });
 

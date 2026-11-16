@@ -1,1 +1,575 @@
-[]
+[
+  {
+    "id": "d5-expense-result",
+    "day": 5,
+    "kind": "email",
+    "category": "sender",
+    "public": {
+      "sender": {
+        "name": "Ravenmoor Finance",
+        "address": "finance@ravenm0or.com"
+      },
+      "subject": "Your expense claim result",
+      "body": "Hi {displayName},\n\nYour expense claim has been reviewed. You can see the outcome and the payment date here:\n\n{{link:claim}}\n\nRavenmoor Finance",
+      "links": [
+        {
+          "id": "claim",
+          "text": "View my claim",
+          "href": "https://ravenm0or.com/expenses",
+          "page": null
+        }
+      ],
+      "attachment": null
+    },
+    "answer": {
+      "isPhishing": true,
+      "breachDamage": 25,
+      "maliciousAttachment": false,
+      "redFlags": [
+        {
+          "category": "sender",
+          "text": "The address is ravenm0or.com with a zero instead of the letter o."
+        },
+        {
+          "category": "links",
+          "text": "The link goes to the same lookalike domain, not ravenmoor.com."
+        }
+      ],
+      "explanation": "The sender is finance@ravenm0or.com: that is a zero, not an o. Staff mail only ever comes from ravenmoor.com, so one swapped character is enough to give a fake away."
+    }
+  },
+  {
+    "id": "d5-cloudbox-subdomain",
+    "day": 5,
+    "kind": "email",
+    "category": "links",
+    "public": {
+      "sender": {
+        "name": "CloudBox",
+        "address": "share@cloudbox-files.net"
+      },
+      "subject": "{displayName}, a folder was shared with you",
+      "body": "Hi {displayName},\n\nA colleague shared the folder \"Q4 planning\" with you. Open it here:\n\n{{link:folder}}\n\nCloudBox",
+      "links": [
+        {
+          "id": "folder",
+          "text": "Open folder",
+          "href": "https://cloudbox.com.secure-files.net/open",
+          "page": null
+        }
+      ],
+      "attachment": null
+    },
+    "answer": {
+      "isPhishing": true,
+      "breachDamage": 25,
+      "maliciousAttachment": false,
+      "redFlags": [
+        {
+          "category": "sender",
+          "text": "CloudBox shares come from share@cloudbox.com, not cloudbox-files.net."
+        },
+        {
+          "category": "links",
+          "text": "The real site name is only a subdomain: the link actually belongs to secure-files.net."
+        }
+      ],
+      "explanation": "Read a web address from right to left: the domain ends before the first slash. This link ends in secure-files.net, and cloudbox.com is just a label in front of it."
+    }
+  },
+  {
+    "id": "d5-payflow-support",
+    "day": 5,
+    "kind": "login_page",
+    "category": "login_page",
+    "public": {
+      "sender": {
+        "name": "PayFlow Support",
+        "address": "support@payflow-secure.com"
+      },
+      "subject": "Confirm your PayFlow details to keep your account",
+      "body": "Hi {displayName},\n\nWe could not verify your account details. Sign in and confirm them so your payments are not delayed:\n\n{{link:confirm}}\n\nPayFlow Support",
+      "links": [
+        {
+          "id": "confirm",
+          "text": "Confirm my details",
+          "href": "http://payflow-secure.com/login",
+          "page": {
+            "url": "http://payflow-secure.com/login",
+            "secure": false,
+            "brand": "PayFlow",
+            "title": "Confirm your PayFlow account",
+            "fields": [
+              "email",
+              "password",
+              "date_of_birth"
+            ]
+          }
+        }
+      ],
+      "attachment": null
+    },
+    "answer": {
+      "isPhishing": true,
+      "breachDamage": 35,
+      "maliciousAttachment": false,
+      "redFlags": [
+        {
+          "category": "login_page",
+          "text": "The page is on payflow-secure.com and marked Not secure; PayFlow sign-in is only https://payflow.com/login."
+        },
+        {
+          "category": "login_page",
+          "text": "A sign-in page does not ask for your date of birth."
+        },
+        {
+          "category": "sender",
+          "text": "payflow-secure.com is not PayFlow's domain."
+        }
+      ],
+      "explanation": "PayFlow sign-in lives only at https://payflow.com/login. This page is on payflow-secure.com, is marked Not secure, and asks for a date of birth that a real sign-in never needs."
+    }
+  },
+  {
+    "id": "d5-it-code-reply",
+    "day": 5,
+    "kind": "email",
+    "category": "sender",
+    "public": {
+      "sender": {
+        "name": "IT Service Desk",
+        "address": "servicedesk@it-ravenmoor.com"
+      },
+      "subject": "Verify your identity: reply with your code",
+      "body": "Hi {displayName},\n\nWe are moving your mailbox tonight. To confirm it is really you, reply to this message with the 6-digit code you just received by text.\n\nIT Service Desk",
+      "links": [],
+      "attachment": null
+    },
+    "answer": {
+      "isPhishing": true,
+      "breachDamage": 25,
+      "maliciousAttachment": false,
+      "redFlags": [
+        {
+          "category": "sender",
+          "text": "it-ravenmoor.com is not it.ravenmoor.com, the real Service Desk domain."
+        },
+        {
+          "category": "pressure",
+          "text": "It asks you to read back a one-time code, which the Service Desk never does."
+        }
+      ],
+      "explanation": "The Service Desk never asks for passwords or codes, and its address ends in it.ravenmoor.com. A one-time code is meant for you alone: anyone who asks for it is trying to sign in as you."
+    }
+  },
+  {
+    "id": "d5-hr-bank-confirm",
+    "day": 5,
+    "kind": "email",
+    "category": "pressure",
+    "public": {
+      "sender": {
+        "name": "HR Payroll",
+        "address": "payroll@ravenmoor-hr.com"
+      },
+      "subject": "Final notice: confirm your bank details by 17:00",
+      "body": "{displayName},\n\nYour next salary will be held unless you confirm your bank details today. This is your final notice.\n\n{{link:bank}}\n\nHR Payroll",
+      "links": [
+        {
+          "id": "bank",
+          "text": "Confirm bank details",
+          "href": "https://ravenmoor-hr.com/payroll",
+          "page": null
+        }
+      ],
+      "attachment": null
+    },
+    "answer": {
+      "isPhishing": true,
+      "breachDamage": 30,
+      "maliciousAttachment": false,
+      "redFlags": [
+        {
+          "category": "pressure",
+          "text": "Your salary is threatened unless you act before 17:00."
+        },
+        {
+          "category": "sender",
+          "text": "ravenmoor-hr.com is not ravenmoor.com."
+        },
+        {
+          "category": "links",
+          "text": "The link goes to the same outside domain."
+        }
+      ],
+      "explanation": "A same-day deadline backed by a threat to your pay is meant to stop you thinking. Real HR mail comes from ravenmoor.com, and never asks for bank details through a link."
+    }
+  },
+  {
+    "id": "d5-conference-macro",
+    "day": 5,
+    "kind": "email",
+    "category": "attachments",
+    "public": {
+      "sender": {
+        "name": "Events Team",
+        "address": "events@ravenmoor-conf.org"
+      },
+      "subject": "Conference programme: please review",
+      "body": "Hi {displayName},\n\nThe draft programme is attached. Please open it and click \"Enable content\" so the schedule tables display properly, then send us your comments.\n\nEvents Team",
+      "links": [],
+      "attachment": {
+        "name": "programme-draft.docm",
+        "sizeKb": 268,
+        "preview": "Draft programme: opening session 09:00. Please enable content to view the full schedule."
+      }
+    },
+    "answer": {
+      "isPhishing": true,
+      "breachDamage": 25,
+      "maliciousAttachment": true,
+      "redFlags": [
+        {
+          "category": "attachments",
+          "text": "A .docm file is a document with macros, and it asks you to enable them."
+        },
+        {
+          "category": "sender",
+          "text": "ravenmoor-conf.org is not a Ravenmoor domain."
+        }
+      ],
+      "explanation": "A document that asks you to \"enable content\" wants to run code on your computer. Schedules do not need macros; treat any file that asks for them as dangerous."
+    }
+  },
+  {
+    "id": "d5-scan-zip",
+    "day": 5,
+    "kind": "email",
+    "category": "attachments",
+    "public": {
+      "sender": {
+        "name": "Document Scanner",
+        "address": "scan@docs-scan.net"
+      },
+      "subject": "Scanned document attached",
+      "body": "Hello,\n\nYour scanned document is attached as a compressed folder. Open it to view the pages.\n\nDocument Scanner",
+      "links": [],
+      "attachment": {
+        "name": "Scan_0412.zip",
+        "sizeKb": 934,
+        "preview": "Scan_0412: 3 pages."
+      }
+    },
+    "answer": {
+      "isPhishing": true,
+      "breachDamage": 25,
+      "maliciousAttachment": true,
+      "redFlags": [
+        {
+          "category": "attachments",
+          "text": "A .zip from an address you do not know, for a scan you never made."
+        },
+        {
+          "category": "sender",
+          "text": "docs-scan.net is not a Ravenmoor address, and the message does not name you."
+        }
+      ],
+      "explanation": "You did not scan anything, and the message has no name or detail only a real sender would know. Compressed files from strangers are a favourite way to hide programs."
+    }
+  },
+  {
+    "id": "d5-account-lock",
+    "day": 5,
+    "kind": "login_page",
+    "category": "links",
+    "public": {
+      "sender": {
+        "name": "Ravenmoor Accounts",
+        "address": "notices@accounts.ravenmoor.com"
+      },
+      "subject": "{displayName}, your account needs a security check",
+      "body": "Hi {displayName},\n\nWe have found unusual activity on your account. Complete a quick security check:\n\n{{link:check}}\n\nRavenmoor Accounts",
+      "links": [
+        {
+          "id": "check",
+          "text": "accounts.ravenmoor.com/verify",
+          "href": "https://accounts-ravenmoor.com/verify",
+          "page": {
+            "url": "https://accounts-ravenmoor.com/verify",
+            "secure": true,
+            "brand": "Ravenmoor",
+            "title": "Ravenmoor account check",
+            "fields": [
+              "email",
+              "password"
+            ]
+          }
+        }
+      ],
+      "attachment": null
+    },
+    "answer": {
+      "isPhishing": true,
+      "breachDamage": 35,
+      "maliciousAttachment": false,
+      "redFlags": [
+        {
+          "category": "links",
+          "text": "The text says accounts.ravenmoor.com but the link really goes to accounts-ravenmoor.com."
+        },
+        {
+          "category": "login_page",
+          "text": "The page address uses a hyphen where the real site has a dot."
+        }
+      ],
+      "explanation": "A link can say one thing and go somewhere else, so hover before you click. This one points to accounts-ravenmoor.com, and the padlock only shows the connection is private, not that the site is real."
+    }
+  },
+  {
+    "id": "d5-staff-voucher",
+    "day": 5,
+    "kind": "email",
+    "category": "pressure",
+    "public": {
+      "sender": {
+        "name": "Staff Rewards",
+        "address": "rewards@ravenmoor-rewards.com"
+      },
+      "subject": "{displayName}, claim your appreciation voucher within 2 hours",
+      "body": "Congratulations {displayName}!\n\nYou have been selected for a staff appreciation voucher. It expires in 2 hours. Claim it now:\n\n{{link:claim}}\n\nStaff Rewards",
+      "links": [
+        {
+          "id": "claim",
+          "text": "Claim my voucher",
+          "href": "https://ravenmoor-rewards.com/claim",
+          "page": null
+        }
+      ],
+      "attachment": null
+    },
+    "answer": {
+      "isPhishing": true,
+      "breachDamage": 25,
+      "maliciousAttachment": false,
+      "redFlags": [
+        {
+          "category": "pressure",
+          "text": "A prize that expires in 2 hours is meant to rush you."
+        },
+        {
+          "category": "sender",
+          "text": "ravenmoor-rewards.com is not ravenmoor.com."
+        }
+      ],
+      "explanation": "Surprise prizes with a tight deadline are built to make you click before you check. Using your name is easy; the sender's domain is the part that cannot be faked."
+    }
+  },
+  {
+    "id": "d5-it-planned-outage",
+    "day": 5,
+    "kind": "email",
+    "category": "links",
+    "public": {
+      "sender": {
+        "name": "IT Service Desk",
+        "address": "servicedesk@it.ravenmoor.com"
+      },
+      "subject": "Planned maintenance on Saturday",
+      "body": "Hi {displayName},\n\nEmail and file shares will be offline on Saturday from 01:00 to 03:00 for maintenance. Live updates are on the status page:\n\n{{link:status}}\n\nIT Service Desk",
+      "links": [
+        {
+          "id": "status",
+          "text": "IT status page",
+          "href": "https://it.ravenmoor.com/status",
+          "page": null
+        }
+      ],
+      "attachment": null
+    },
+    "answer": {
+      "isPhishing": false,
+      "breachDamage": 25,
+      "maliciousAttachment": false,
+      "redFlags": [],
+      "explanation": "It comes from it.ravenmoor.com and the link goes to the real status page on the same domain. It asks for nothing and gives you plenty of notice."
+    }
+  },
+  {
+    "id": "d5-cloudbox-share",
+    "day": 5,
+    "kind": "login_page",
+    "category": "login_page",
+    "public": {
+      "sender": {
+        "name": "CloudBox",
+        "address": "share@cloudbox.com"
+      },
+      "subject": "Priya shared \"Team rota\" with you",
+      "body": "Hi {displayName},\n\nPriya Nair shared the file \"Team rota\" with you. Sign in to open it:\n\n{{link:open}}\n\nCloudBox",
+      "links": [
+        {
+          "id": "open",
+          "text": "Open file",
+          "href": "https://cloudbox.com/login",
+          "page": {
+            "url": "https://cloudbox.com/login",
+            "secure": true,
+            "brand": "CloudBox",
+            "title": "Sign in to CloudBox",
+            "fields": [
+              "email",
+              "password"
+            ]
+          }
+        }
+      ],
+      "attachment": null
+    },
+    "answer": {
+      "isPhishing": false,
+      "breachDamage": 25,
+      "maliciousAttachment": false,
+      "redFlags": [],
+      "explanation": "It comes from share@cloudbox.com, the link goes to https://cloudbox.com/login with a padlock, and the page asks only for email and password."
+    }
+  },
+  {
+    "id": "d5-payflow-statement",
+    "day": 5,
+    "kind": "login_page",
+    "category": "login_page",
+    "public": {
+      "sender": {
+        "name": "PayFlow",
+        "address": "payments@payflow.com"
+      },
+      "subject": "Your monthly statement is ready",
+      "body": "Hi {displayName},\n\nYour PayFlow statement for last month is ready. Sign in to view it:\n\n{{link:statement}}\n\nPayFlow",
+      "links": [
+        {
+          "id": "statement",
+          "text": "View statement",
+          "href": "https://payflow.com/login",
+          "page": {
+            "url": "https://payflow.com/login",
+            "secure": true,
+            "brand": "PayFlow",
+            "title": "Sign in to PayFlow",
+            "fields": [
+              "email",
+              "password"
+            ]
+          }
+        }
+      ],
+      "attachment": null
+    },
+    "answer": {
+      "isPhishing": false,
+      "breachDamage": 25,
+      "maliciousAttachment": false,
+      "redFlags": [],
+      "explanation": "The link goes to https://payflow.com/login, the only place PayFlow asks you to sign in, with a padlock and just the usual fields."
+    }
+  },
+  {
+    "id": "d5-fire-drill",
+    "day": 5,
+    "kind": "email",
+    "category": "pressure",
+    "public": {
+      "sender": {
+        "name": "Facilities Office",
+        "address": "facilities@ravenmoor.com"
+      },
+      "subject": "Fire drill on Thursday at 10:30",
+      "body": "Hi all,\n\nThere will be a fire drill this Thursday at 10:30. Please leave by the nearest exit when the alarm sounds and meet at the car park. It should take about 15 minutes.\n\nFacilities Office",
+      "links": [],
+      "attachment": null
+    },
+    "answer": {
+      "isPhishing": false,
+      "breachDamage": 25,
+      "maliciousAttachment": false,
+      "redFlags": [],
+      "explanation": "It comes from facilities@ravenmoor.com, has no links or attachments, and gives a day and time well ahead. A date is not pressure when nothing is asked of you except to walk outside."
+    }
+  },
+  {
+    "id": "d5-benefits-guide",
+    "day": 5,
+    "kind": "email",
+    "category": "attachments",
+    "public": {
+      "sender": {
+        "name": "HR Team",
+        "address": "hr@ravenmoor.com"
+      },
+      "subject": "Benefits guide 2027 (as announced at the staff meeting)",
+      "body": "Hi {displayName},\n\nAs promised at the staff meeting on Tuesday, the benefits guide for 2027 is attached. Contact us if anything is unclear.\n\nHR Team",
+      "links": [],
+      "attachment": {
+        "name": "benefits-guide-2027.pdf",
+        "sizeKb": 820,
+        "preview": "Ravenmoor benefits guide 2027: holiday, pension and wellbeing."
+      }
+    },
+    "answer": {
+      "isPhishing": false,
+      "breachDamage": 25,
+      "maliciousAttachment": false,
+      "redFlags": [],
+      "explanation": "It comes from hr@ravenmoor.com and the PDF was announced beforehand. The file really is a .pdf, and nothing in the message pushes you to hurry."
+    }
+  },
+  {
+    "id": "d5-sprint-notes",
+    "day": 5,
+    "kind": "email",
+    "category": "attachments",
+    "public": {
+      "sender": {
+        "name": "Priya Nair",
+        "address": "priya.nair@ravenmoor.com"
+      },
+      "subject": "Notes from this morning",
+      "body": "Thanks {displayName}, great session. My notes from this morning are attached; shout if I missed anything.\n\nPriya",
+      "links": [],
+      "attachment": {
+        "name": "sprint-notes.docx",
+        "sizeKb": 96,
+        "preview": "Sprint notes: three action items, owners and dates."
+      }
+    },
+    "answer": {
+      "isPhishing": false,
+      "breachDamage": 25,
+      "maliciousAttachment": false,
+      "redFlags": [],
+      "explanation": "A colleague with a Ravenmoor address, a file you would expect after a meeting you were in, and a normal .docx. Nothing in it asks you to hurry or log in."
+    }
+  },
+  {
+    "id": "d5-library-return",
+    "day": 5,
+    "kind": "email",
+    "category": "sender",
+    "public": {
+      "sender": {
+        "name": "Ravenmoor Library",
+        "address": "library@ravenmoor.com"
+      },
+      "subject": "A book you borrowed is due soon",
+      "body": "Hi {displayName},\n\nA friendly reminder: one of your loans is due back next Monday. You can renew it at the library desk or from your library account.\n\nRavenmoor Library",
+      "links": [],
+      "attachment": null
+    },
+    "answer": {
+      "isPhishing": false,
+      "breachDamage": 25,
+      "maliciousAttachment": false,
+      "redFlags": [],
+      "explanation": "It comes from library@ravenmoor.com, has no links, and tells you to use the desk or your own account rather than a button in the message."
+    }
+  }
+]

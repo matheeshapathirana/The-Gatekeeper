@@ -11,6 +11,11 @@ export const verdictSchema = z.object({
   seconds: z.number().min(0).max(3600),
 });
 
+// The puzzle's answer is one digit; a string like "7" is rejected rather than coerced.
+export const answerSchema = z.object({
+  answer: z.number().int().min(0).max(9),
+});
+
 // 'breach' is never accepted here: only the server ends a day that way, from a verdict.
 export const finishAttemptSchema = z.object({
   reason: z.enum(['clock', 'all_decided']),
