@@ -3,6 +3,7 @@ import type { DaySummary } from '@/api/game';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { DayDialog } from './DayDialog';
+import { DayReport } from './DayReport';
 import { DAY_TOPICS } from './DayStartScreen';
 
 const LAST_DAY = DAY_TOPICS.length;
@@ -14,6 +15,8 @@ const FAIL_REASONS: Record<NonNullable<DaySummary['failReason']>, string> = {
 
 export interface DayEndScreenProps {
   day: number;
+  /** When given, the full report of this attempt is loaded under the numbers. */
+  attemptId?: string | null;
   summary: DaySummary | null;
   error: string | null;
   onRetryFinish(): void;
@@ -32,7 +35,7 @@ function Stat({ label, value, testId }: { label: string; value: string; testId: 
 }
 
 /** The day report: passed or failed, the key numbers, and where to go next. */
-export function DayEndScreen({ day, summary, error, onRetryFinish, onReplay, onNextDay, onBack }: DayEndScreenProps) {
+export function DayEndScreen({ day, attemptId, summary, error, onRetryFinish, onReplay, onNextDay, onBack }: DayEndScreenProps) {
   const headingId = useId();
   const card = useRef<HTMLDivElement>(null);
   const view = summary ? 'done' : error ? 'error' : 'loading';
@@ -106,6 +109,8 @@ export function DayEndScreen({ day, summary, error, onRetryFinish, onReplay, onN
         <Stat testId="correct" label="CORRECT" value={`${summary.correct} of ${summary.decided}`} />
         <Stat testId="missed" label="MISSED" value={String(summary.missed)} />
       </div>
+
+      {attemptId && <DayReport attemptId={attemptId} />}
 
       {/* The main action gets its own row; three labels this size do not fit side by side. */}
       <div className="flex flex-col gap-4">
