@@ -275,7 +275,7 @@ export function LockScreen({ incidentId }: LockScreenProps) {
                             index < MAX_TRIES - triesLeft ? 'bg-[#e4e4ee] text-[#8a8aa3]' : 'bg-sun text-ink',
                           )}
                         >
-                          {index < MAX_TRIES - triesLeft ? 'X' : 'K'}
+                          {index < MAX_TRIES - triesLeft ? 'X' : '●'}
                         </span>
                       ))}
                     </span>
