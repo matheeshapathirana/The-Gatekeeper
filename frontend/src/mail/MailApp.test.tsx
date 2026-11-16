@@ -51,6 +51,21 @@ describe('MailApp', () => {
     expect(screen.getAllByText('Unread')).toHaveLength(1);
   });
 
+  it('counts down to the next email from the day schedule, then says all have arrived', () => {
+    const schedule = { emailCount: 2, arrivalSeconds: 20, activeMs: 8000 };
+    const { rerender } = render(<MailApp schedule={schedule} />);
+    startDay();
+    arrive('a');
+    // One email is in; the second is due 20 s into the day, so 12 s are left.
+    expect(screen.getByText('0:12')).toBeTruthy();
+    expect(screen.getByRole('progressbar', { name: 'Next email' }).getAttribute('aria-valuenow')).toBe('40');
+    expect(screen.getByText('0 of 2 emails decided today')).toBeTruthy();
+
+    arrive('b');
+    rerender(<MailApp schedule={schedule} />);
+    expect(screen.getByText('All emails have arrived')).toBeTruthy();
+  });
+
   it('a verdict shows the feedback card', async () => {
     fetchMock.mockResolvedValue(reply(phishingResult));
     render(<MailApp />);
@@ -64,7 +79,7 @@ describe('MailApp', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'NEXT EMAIL' }));
     expect(screen.queryByRole('dialog')).toBeNull();
-    expect(screen.getByText('Reported')).toBeTruthy();
+    expect(screen.getByText('REPORTED')).toBeTruthy();
   });
 
   it('NEXT EMAIL returns focus to the selected email', async () => {
