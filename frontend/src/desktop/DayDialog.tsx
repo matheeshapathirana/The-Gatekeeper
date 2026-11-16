@@ -4,6 +4,10 @@ import { cn } from '@/lib/utils';
 export interface DayDialogProps {
   labelledBy: string;
   className?: string;
+  /** Classes merged onto the full-screen overlay, after its own (e.g. a higher z-index). */
+  overlayClassName?: string;
+  /** Takes the whole dialog out of the tab order and the accessibility tree while another sits on top. */
+  inert?: boolean;
   ref?: Ref<HTMLDivElement>;
   children: ReactNode;
 }
@@ -13,7 +17,7 @@ export interface DayDialogProps {
  * It is modal: focus starts on the card (the screen then moves it to its first button, if it can)
  * and goes back to where it was when it closes.
  */
-export function DayDialog({ labelledBy, className, ref, children }: DayDialogProps) {
+export function DayDialog({ labelledBy, className, overlayClassName, inert, ref, children }: DayDialogProps) {
   const card = useRef<HTMLDivElement | null>(null);
 
   const setCard = useCallback(
@@ -39,7 +43,8 @@ export function DayDialog({ labelledBy, className, ref, children }: DayDialogPro
       role="dialog"
       aria-modal="true"
       aria-labelledby={labelledBy}
-      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-wall p-4"
+      inert={inert}
+      className={cn('fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-wall p-4', overlayClassName)}
     >
       <div
         ref={setCard}
