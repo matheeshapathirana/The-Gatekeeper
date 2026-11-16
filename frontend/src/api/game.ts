@@ -37,6 +37,33 @@ export function finishAttempt(attemptId: string, reason: 'clock' | 'all_decided'
   return request<DaySummary>('POST', `/api/game/attempts/${attemptId}/finish`, { reason });
 }
 
+export type Topic = 'sender' | 'links' | 'login_page' | 'attachments' | 'pressure';
+
+export type ReportDecision = {
+  scenarioId: string;
+  sender: string;
+  subject: string;
+  isPhishing: boolean;
+  verdict: Verdict;
+  correct: boolean;
+  scoreDelta: number;
+  missedFlags: { category: Topic; text: string }[];
+  explanation: string;
+};
+
+export type DayReport = DaySummary & {
+  day: number;
+  accuracy: number;
+  decisions: ReportDecision[];
+  categories: { topic: Topic; correct: number; decided: number }[];
+  weakestTopic: Topic | null;
+};
+
+/** The full report of a finished day. */
+export function fetchReport(attemptId: string): Promise<DayReport> {
+  return request<DayReport>('GET', `/api/game/attempts/${attemptId}/report`);
+}
+
 /** The highest day the player may start. */
 export function fetchProgress(): Promise<{ unlockedDay: number }> {
   return request<{ unlockedDay: number }>('GET', '/api/game/progress');

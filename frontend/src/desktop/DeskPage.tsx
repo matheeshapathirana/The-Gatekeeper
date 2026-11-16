@@ -60,6 +60,7 @@ export function DeskPage() {
       {showEnd && (
         <DayEndScreen
           day={day}
+          attemptId={flow.attemptId}
           summary={flow.summary}
           error={flow.finishError}
           onRetryFinish={flow.retryFinish}
