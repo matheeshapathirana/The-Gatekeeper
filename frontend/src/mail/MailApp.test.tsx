@@ -214,6 +214,9 @@ describe('MailApp', () => {
     fireEvent.keyDown(window, { key: 's' });
     expect(fetchMock).toHaveBeenCalledOnce();
     expect(await screen.findByRole('dialog')).toBeTruthy();
+    // The key listener is re-attached in an effect once the card is open. Flush it first, or on a slow
+    // run Esc reaches the old listener (card closed) and is ignored.
+    await act(async () => {});
 
     fireEvent.keyDown(window, { key: 'Escape' });
     off();
