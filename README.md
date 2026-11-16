@@ -146,22 +146,6 @@ $env:PORT=3100; npm run dev:backend
 $env:API_PROXY_TARGET="http://localhost:3100"; npm run dev -w frontend -- --port 5174
 ```
 
-## Documentation
-
-| Document | Covers |
-| --- | --- |
-| [01 · Overview](docs/01-overview.md) | Aims, audience and scope |
-| [02 · Gameplay](docs/02-gameplay.md) | Days, scoring, Breach, ransomware |
-| [03 · Architecture](docs/03-architecture.md) | Components, API and error codes |
-| [04 · Version control](docs/04-version-control.md) | Branching, pull requests, CI, releases |
-| [05 · Event-driven programming](docs/05-event-driven.md) | Game bus, domain events, Server-Sent Events |
-| [06 · Interoperability](docs/06-interoperability.md) | Banana API, Have I Been Pwned, Resend |
-| [07 · Virtual identity](docs/07-virtual-identity.md) | Passwords, one-time codes, sessions |
-| [08 · Content guide](docs/08-content-guide.md) | How to write scenario emails |
-| [09 · Testing and quality](docs/09-testing-and-quality.md) | Test strategy and quality gates |
-| [10 · Roadmap](docs/10-roadmap.md) | Phases and milestones |
-| [11 · Attribution](docs/11-attribution.md) | Third-party code and services |
-
 ## Status
 
 **v1.0.0** is released: all five days are playable end to end. See the [changelog](CHANGELOG.md) for everything in it.
