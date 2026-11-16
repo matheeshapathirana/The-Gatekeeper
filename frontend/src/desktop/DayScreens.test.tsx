@@ -159,7 +159,7 @@ describe('DayEndScreen', () => {
     renderEnd();
 
     expect(screen.getByRole('dialog').getAttribute('aria-modal')).toBe('true');
-    expect(screen.getByText('DAY PASSED')).toBeTruthy();
+    expect(screen.getByText('PASSED')).toBeTruthy();
     expect(screen.getByText('1,412')).toBeTruthy();
     expect(screen.getByText('6 of 8')).toBeTruthy();
     expect(screen.getByTestId('missed').textContent).toContain('1');
@@ -169,7 +169,7 @@ describe('DayEndScreen', () => {
   it('shows a breached day with its reason and no next day', () => {
     renderEnd({ summary: breached });
 
-    expect(screen.getByText('DAY FAILED')).toBeTruthy();
+    expect(screen.getByText('FAILED')).toBeTruthy();
     expect(screen.getByText('Ravenmoor has been breached.')).toBeTruthy();
     expect(noButton('START DAY 4')).toBeNull();
     expect(button('RETRY DAY 3')).toBeTruthy();
@@ -182,14 +182,14 @@ describe('DayEndScreen', () => {
 
   it('offers no next day after Day 5, even when passed', () => {
     renderEnd({ day: 5 });
-    expect(screen.getByText('DAY PASSED')).toBeTruthy();
+    expect(screen.getByText('PASSED')).toBeTruthy();
     expect(noButton('START DAY 6')).toBeNull();
   });
 
   it('shows a loading line while the summary loads', () => {
     renderEnd({ summary: null });
     expect(screen.getByText(/adding up your day/i)).toBeTruthy();
-    expect(noButton('RETRY DAY 3')).toBeNull();
+    expect(noButton('REPLAY DAY 3')).toBeNull();
   });
 
   it('shows the save error with a retry', () => {
@@ -203,7 +203,7 @@ describe('DayEndScreen', () => {
   it('calls each handler from its button', () => {
     const { props } = renderEnd();
 
-    fireEvent.click(button('RETRY DAY 3'));
+    fireEvent.click(button('REPLAY DAY 3'));
     fireEvent.click(button('START DAY 4'));
     fireEvent.click(button('BACK TO OFFICE'));
 
