@@ -75,7 +75,7 @@ describe('MailApp', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'REPORT PHISH' }));
     expect(await screen.findByRole('dialog', { name: 'NICE CATCH!' })).toBeTruthy();
-    expect(screen.getByText('Sender is a lookalike')).toBeTruthy();
+    expect(screen.getByText('Lookalike domain.')).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: 'NEXT EMAIL' }));
     expect(screen.queryByRole('dialog')).toBeNull();

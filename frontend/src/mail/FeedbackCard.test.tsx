@@ -16,30 +16,35 @@ const phishing = makeResult({
 });
 
 describe('FeedbackCard', () => {
-  it('shows tag, heading and sentence', () => {
+  it('shows heading, sentence and the result pills', () => {
     render(<FeedbackCard verdict="report" result={phishing} onNext={() => {}} />);
-    expect(screen.getByText('CORRECT · +100 POINTS')).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'NICE CATCH!' })).toBeTruthy();
     expect(screen.getByText('That email was phishing, and you reported it.')).toBeTruthy();
+    const pills = within(screen.getByRole('list', { name: 'Result' })).getAllByRole('listitem');
+    expect(pills.map((pill) => pill.textContent)).toEqual(['+100 correct', 'Breach +0%']);
   });
 
-  it('numbers the red flags and shows each text', () => {
+  it('does not list the red flags', () => {
     render(<FeedbackCard verdict="report" result={phishing} onNext={() => {}} />);
-    expect(screen.getByText('THE RED FLAGS')).toBeTruthy();
-    const items = screen.getAllByRole('listitem');
-    expect(items).toHaveLength(2);
-    expect(items[0]!.textContent).toContain('1');
-    expect(items[0]!.textContent).toContain('Sender is payflow-verify.net, not payflow.com');
-    expect(items[1]!.textContent).toContain('2');
-    expect(items[1]!.textContent).toContain('The button goes to a fake login page');
+    expect(screen.queryByText(/RED FLAGS/i)).toBeNull();
+    expect(screen.queryByText('Sender is payflow-verify.net, not payflow.com')).toBeNull();
+    expect(screen.queryByText('The button goes to a fake login page')).toBeNull();
   });
 
-  it('omits the red flags label and list when there are none, and still shows the explanation', () => {
+  it('titles the explanation by whether the email was phishing', () => {
+    const { unmount } = render(<FeedbackCard verdict="report" result={phishing} onNext={() => {}} />);
+    expect(screen.getByText("WHY IT'S PHISHING")).toBeTruthy();
+    unmount();
+
     const genuine = makeResult({ correct: true, scoreDelta: 100, explanation: 'This came from a Ravenmoor domain.' });
     render(<FeedbackCard verdict="safe" result={genuine} onNext={() => {}} />);
-    expect(screen.queryByText('THE RED FLAGS')).toBeNull();
-    expect(screen.queryByRole('list')).toBeNull();
+    expect(screen.getByText("WHY IT'S GENUINE")).toBeTruthy();
     expect(screen.getByText('This came from a Ravenmoor domain.')).toBeTruthy();
+  });
+
+  it('leaves out the explanation box when the server sends none', () => {
+    render(<FeedbackCard verdict="safe" result={makeResult({ correct: true })} onNext={() => {}} />);
+    expect(screen.queryByText(/WHY IT/)).toBeNull();
   });
 
   it('shows the server explanation', () => {
@@ -47,11 +52,11 @@ describe('FeedbackCard', () => {
     expect(screen.getByText('Real PayFlow mail never comes from a lookalike domain.')).toBeTruthy();
   });
 
-  it('a wrong answer gets the red tag with an icon and words', () => {
+  it('a wrong answer gets the red header and the breach pill', () => {
     const wrong = makeResult({ correct: false, breachDelta: 25 });
     render(<FeedbackCard verdict="safe" result={wrong} onNext={() => {}} />);
     expect(screen.getByRole('heading', { name: 'YOU GOT PHISHED' })).toBeTruthy();
-    expect(screen.getByText('NOT QUITE · +25% BREACH')).toBeTruthy();
+    expect(screen.getByText('Breach +25%')).toBeTruthy();
   });
 
   it('NEXT EMAIL calls onNext', () => {
