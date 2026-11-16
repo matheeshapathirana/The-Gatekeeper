@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fetchProgress, type DaySummary } from '@/api/game';
+import { fetchProgress, type DaySummary, type Progress } from '@/api/game';
 import { DayEndScreen } from './DayEndScreen';
 import { DayStartScreen } from './DayStartScreen';
 
@@ -20,9 +20,17 @@ const passed: DaySummary = {
 };
 const breached: DaySummary = { ...passed, status: 'failed', failReason: 'breach', breach: 100 };
 
+const noPlay: Progress = {
+  unlockedDay: 2,
+  days: [1, 2, 3, 4, 5].map((day) => ({ day, emailCount: 6, clockSeconds: 180, passed: false, bestScore: 0 })),
+  topics: (['sender', 'links', 'login_page', 'attachments', 'pressure'] as const).map((topic) => ({ topic, correct: 0, decided: 0 })),
+  weakestTopic: null,
+  leaderboardScore: 0,
+};
+
 beforeEach(() => {
   progressMock.mockReset();
-  progressMock.mockResolvedValue({ unlockedDay: 2 });
+  progressMock.mockResolvedValue(noPlay);
 });
 
 afterEach(cleanup);
@@ -75,6 +83,31 @@ describe('DayStartScreen', () => {
     expect(screen.getByText("Couldn't load your progress")).toBeTruthy();
     expect(tile(1).disabled).toBe(false);
     expect([2, 3, 4, 5].every((day) => tile(day).disabled)).toBe(true);
+  });
+
+  it('shows best scores, topic accuracy and the weakest topic once the player has played', async () => {
+    progressMock.mockResolvedValue({
+      ...noPlay,
+      days: noPlay.days.map((d) => (d.day === 1 ? { ...d, passed: true, bestScore: 1412 } : d)),
+      topics: noPlay.topics.map((t) => (t.topic === 'links' ? { ...t, correct: 2, decided: 5 } : t)),
+      weakestTopic: 'links',
+      leaderboardScore: 1412,
+    });
+    render(<DayStartScreen starting={false} error={null} onStart={vi.fn()} />);
+    await flush();
+
+    expect(tile(1).textContent).toContain('Best 1,412');
+    expect(tile(2).textContent).not.toContain('Best');
+    expect(screen.getByTestId('leaderboard-score').textContent).toBe('1,412');
+    expect(screen.getByTestId('weakest').textContent).toBe('You keep missing lookalike links.');
+    expect(screen.getByText('2 of 5 right')).toBeTruthy();
+    expect(screen.queryByText('Senders')).toBeNull();
+  });
+
+  it('shows no progress panel for a player who has not played', async () => {
+    render(<DayStartScreen starting={false} error={null} onStart={vi.fn()} />);
+    await flush();
+    expect(screen.queryByRole('region', { name: 'Your progress' })).toBeNull();
   });
 
   it('announces a start error', async () => {

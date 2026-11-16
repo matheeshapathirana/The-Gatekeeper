@@ -37,9 +37,44 @@ export function finishAttempt(attemptId: string, reason: 'clock' | 'all_decided'
   return request<DaySummary>('POST', `/api/game/attempts/${attemptId}/finish`, { reason });
 }
 
-/** The highest day the player may start. */
-export function fetchProgress(): Promise<{ unlockedDay: number }> {
-  return request<{ unlockedDay: number }>('GET', '/api/game/progress');
+export type Topic = 'sender' | 'links' | 'login_page' | 'attachments' | 'pressure';
+
+export type ReportDecision = {
+  scenarioId: string;
+  sender: string;
+  subject: string;
+  isPhishing: boolean;
+  verdict: Verdict;
+  correct: boolean;
+  scoreDelta: number;
+  missedFlags: { category: Topic; text: string }[];
+  explanation: string;
+};
+
+export type DayReport = DaySummary & {
+  day: number;
+  accuracy: number;
+  decisions: ReportDecision[];
+  categories: { topic: Topic; correct: number; decided: number }[];
+  weakestTopic: Topic | null;
+};
+
+/** The full report of a finished day. */
+export function fetchReport(attemptId: string): Promise<DayReport> {
+  return request<DayReport>('GET', `/api/game/attempts/${attemptId}/report`);
+}
+
+export type Progress = {
+  unlockedDay: number;
+  days: { day: number; emailCount: number; clockSeconds: number; passed: boolean; bestScore: number }[];
+  topics: { topic: Topic; correct: number; decided: number }[];
+  weakestTopic: Topic | null;
+  leaderboardScore: number;
+};
+
+/** What the player may start, and how they are doing across all their play. */
+export function fetchProgress(): Promise<Progress> {
+  return request<Progress>('GET', '/api/game/progress');
 }
 
 /** The top 10, and your own row when you rank below 10 (otherwise null). */

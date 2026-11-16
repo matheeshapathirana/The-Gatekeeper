@@ -9,6 +9,8 @@ import { attemptOver, createAttemptGuards } from './guards.js';
 import { leaderboardFor } from './leaderboard.js';
 import { expireIfDue, SOLVED_CLOCK_BONUS_SECONDS, triggerIncident } from './incidents.js';
 import { createRansomwareRouter } from './ransomwareRoutes.js';
+import { progressFor } from './progress.js';
+import { dayReport } from './report.js';
 import { pickScenarios, toPublicScenario } from './publicScenario.js';
 import { finishAttemptSchema, startAttemptSchema, verdictSchema } from './schemas.js';
 import { BREACH_LIMIT, judgeVerdict } from './scoring.js';
@@ -24,13 +26,7 @@ export function createGameRouter(deps: RouteDeps): Router {
   router.use(createRansomwareRouter(deps));
 
   router.get('/progress', async (req, res) => {
-    const user = authedUser(req);
-    const best = await db.dayAttempt.findFirst({
-      where: { userId: user.id, status: 'passed' },
-      orderBy: { day: 'desc' },
-      select: { day: true },
-    });
-    res.json({ unlockedDay: Math.min(5, (best?.day ?? 0) + 1) });
+    res.json(await progressFor(db, authedUser(req).id));
   });
 
   router.get('/leaderboard', async (req, res) => {
@@ -169,6 +165,12 @@ export function createGameRouter(deps: RouteDeps): Router {
       // Only an incident that is still open has a lock screen to show.
       ...(incident?.status === 'open' && { ransomwareIncidentId: incident.id }),
     });
+  });
+
+  router.get('/attempts/:id/report', async (req, res) => {
+    const { user, attempt } = await ownedAttempt(req);
+    if (attempt.status === 'playing') throw new AppError(409, 'ATTEMPT_NOT_OVER', 'The day is still being played.');
+    res.json(await dayReport(db, attempt, user));
   });
 
   router.post('/attempts/:id/finish', async (req, res) => {
