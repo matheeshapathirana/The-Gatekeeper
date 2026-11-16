@@ -6,6 +6,11 @@ All notable changes to The Gatekeeper are recorded here. The format follows [Kee
 
 ### Added
 
+- **Day report and progress** (roadmap Phase 4, "Reports"): every finished day has a full report, and the day picker shows how the player is doing overall.
+  - `GET /api/game/progress` now returns `{ unlockedDay, days[], topics[], weakestTopic, leaderboardScore }`: each day with its rules, whether it is passed and the best passed score; all five topics from `topic_stats` (zero-filled); and the weakest topic, which is the lowest accuracy among topics with at least 3 decisions and under 80%, otherwise `null`.
+  - `GET /api/game/attempts/:id/report` (`409 ATTEMPT_NOT_OVER` while the day is being played) returns the `finish` summary plus `day`, `accuracy`, every decision with its explanation, the red flags missed after a wrong call, this day's accuracy per topic and the weakest topic across all play.
+  - `DayEndScreen` loads the report under the score numbers (`DayReport`), and the day picker shows each passed day's best score with a progress panel (leaderboard score, accuracy per topic, weakest-topic note).
+  - Day 5 bank: 16 scenarios, 9 phishing and 7 genuine, mixing every category with personalised subjects; two phishing emails carry malicious attachments (`programme-draft.docm`, `Scan_0412.zip`). Day 5 can now be started.
 - **Live leaderboard** (roadmap Phase 4, "Live leaderboard"): the top 10 updates in every open desk the moment a player passes a day.
   - `GET /api/game/leaderboard` returns `{ entries, you }`: the top 10 by leaderboard score (the sum of each player's best passed score per day; ties go to whoever registered first) as `{ rank, displayName, score, you }`, and the player's own row when they rank below 10, otherwise `null`. No user id or email leaves the server.
   - `GET /api/events` keeps a `text/event-stream` open per signed-in tab. `backend/src/sse/sseHub.ts` stores each stream, pings it every 25 s, and drops it when the browser disconnects or a write fails. Every new stream starts with a `leaderboard.updated` snapshot, so a reconnect (Vercel ends a function after 300 s, and each instance has its own hub) catches up at once.
