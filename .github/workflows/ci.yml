@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+# A newer push to the same branch or PR cancels the run still in progress.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  # The job name is the required status check on `main` (docs/04 §7).
+  quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      EMAIL_TRANSPORT: console
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      # Also generates Prisma Client (the backend's postinstall script).
+      - run: npm ci
+      - run: npm run typecheck
+      # The backend tests start their own throwaway Postgres (@prisma/dev), so no database service is needed.
+      - run: npm test
+      - run: npm run build
