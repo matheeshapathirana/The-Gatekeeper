@@ -131,6 +131,30 @@ describe('DesktopShell', () => {
   });
 });
 
+describe('DesktopShell Achievements', () => {
+  it('the dock button opens, toggles and swaps with the Leaderboard', () => {
+    vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {})));
+    render(<DesktopShell />);
+    const achievements = screen.getByRole('button', { name: 'Achievements' });
+    const leaderboard = screen.getByRole('button', { name: 'Leaderboard' });
+    expect(achievements.getAttribute('aria-pressed')).toBe('false');
+
+    fireEvent.click(achievements);
+    expect(screen.getByRole('region', { name: 'Achievements' })).toBeTruthy();
+    expect(achievements.getAttribute('aria-pressed')).toBe('true');
+
+    fireEvent.click(leaderboard);
+    expect(screen.getByRole('region', { name: 'Leaderboard' })).toBeTruthy();
+    expect(screen.queryByRole('region', { name: 'Achievements' })).toBeNull();
+    expect(achievements.getAttribute('aria-pressed')).toBe('false');
+
+    fireEvent.click(achievements);
+    fireEvent.click(achievements);
+    expect(screen.queryByRole('region', { name: 'Achievements' })).toBeNull();
+    vi.unstubAllGlobals();
+  });
+});
+
 describe('AppWindow', () => {
   it('bare has no visible title bar but keeps its accessible name', () => {
     render(<AppWindow title="Inbox" bare>content</AppWindow>);
