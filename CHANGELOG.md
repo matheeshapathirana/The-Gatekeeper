@@ -6,6 +6,11 @@ All notable changes to The Gatekeeper are recorded here. The format follows [Kee
 
 ### Added
 
+- **Final desk design** (design pass, Figma "Screens - Final" frame 05): the game desktop now matches the Final Inbox screen.
+  - The HUD is a cream bar with the "G" badge, the day and its topic, a SHIFT clock, the score with a green chip for the points the last decision earned, and a breach bar that turns from yellow to orange to red. The unread count moved from the HUD to the Inbox title ("3 NEW") and the dock badge.
+  - The desk sits on the striped blue wall. The Inbox and the reading pane are two windows with title-bar dots; list rows have avatars, a blue left edge on the open email, an unread dot, and SAFE / REPORTED pills on decided emails. Under the list, a strip counts down to the next email and shows how many are decided (`NextArrival`, fed by the day's rule and active time).
+  - The sender line shows an avatar and a "click to show address" chip (it still fires `senderInspected` once); the verdict bar reads "Your call, officer" with the S and R keys on the buttons. The hint bar shows the hovered link, or "Hover over a link to see where it REALLY goes.", plus the desk keys.
+  - A dock replaces the bottom buttons: Email and Browser show what is open; Rulebook and Leaderboard open the side panel. The Final frame has no pause button, so none was added: the day clock only pauses for a hidden tab or a ransomware lock.
 - **Day report and progress** (roadmap Phase 4, "Reports"): every finished day has a full report, and the day picker shows how the player is doing overall.
   - `GET /api/game/progress` now returns `{ unlockedDay, days[], topics[], weakestTopic, leaderboardScore }`: each day with its rules, whether it is passed and the best passed score; all five topics from `topic_stats` (zero-filled); and the weakest topic, which is the lowest accuracy among topics with at least 3 decisions and under 80%, otherwise `null`.
   - `GET /api/game/attempts/:id/report` (`409 ATTEMPT_NOT_OVER` while the day is being played) returns the `finish` summary plus `day`, `accuracy`, every decision with its explanation, the red flags missed after a wrong call, this day's accuracy per topic and the weakest topic across all play.
