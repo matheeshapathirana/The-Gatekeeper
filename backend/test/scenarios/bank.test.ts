@@ -4,8 +4,8 @@ import { loadScenarios } from '../../src/scenarios/load.js';
 // The checks from docs/08 §6, run over the real files in src/scenarios/.
 const scenarios = loadScenarios();
 
-// docs/08 §1: scenarios in the bank for each day. Day 5 arrives in a later phase.
-const bankSize: Record<number, number> = { 1: 9, 2: 11, 3: 11, 4: 13, 5: 0 };
+// docs/08 §1: scenarios in the bank for each day.
+const bankSize: Record<number, number> = { 1: 9, 2: 11, 3: 11, 4: 13, 5: 16 };
 
 // docs/08 §2: the Rulebook. Genuine mail may only use these.
 const officialDomains = ['ravenmoor.com', 'payflow.com', 'cloudbox.com'];
@@ -22,7 +22,7 @@ describe('the scenario bank', () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 
-  it.each([1, 2, 3, 4])('keeps day %s phishing share between 40% and 60%', (day) => {
+  it.each([1, 2, 3, 4, 5])('keeps day %s phishing share between 40% and 60%', (day) => {
     const ofDay = scenarios.filter((s) => s.day === day);
     const share = ofDay.filter((s) => s.answer.isPhishing).length / ofDay.length;
     expect(share).toBeGreaterThanOrEqual(0.4);
