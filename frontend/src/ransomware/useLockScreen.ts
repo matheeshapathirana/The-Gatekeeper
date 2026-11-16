@@ -5,7 +5,7 @@ import { gameBus } from '@/events/gameBus';
 
 /** The incident's deadline is set when it starts (docs/02 §7), so the countdown can start before the first reply. */
 const INCIDENT_SECONDS = 60;
-const MAX_TRIES = 3;
+export const MAX_TRIES = 3;
 
 export const NETWORK_MESSAGE = "Couldn't reach the server. Try again.";
 export const INCORRECT_MESSAGE = "That key didn't work. Here's a fresh fragment.";

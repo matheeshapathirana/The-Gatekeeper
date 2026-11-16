@@ -126,7 +126,7 @@ describe('DeskPage', () => {
     await settle();
 
     expect(finishCalls()).toEqual([{ method: 'POST', path: '/api/game/attempts/a1/finish', body: { reason: 'all_decided' } }]);
-    expect(screen.getByText('DAY PASSED')).toBeTruthy();
+    expect(screen.getByText('PASSED')).toBeTruthy();
     expect(screen.getByText('1 of 1')).toBeTruthy();
   });
 
@@ -143,7 +143,7 @@ describe('DeskPage', () => {
     await settle();
 
     expect(finishCalls()).toHaveLength(1);
-    expect(screen.getByText('DAY PASSED')).toBeTruthy();
+    expect(screen.getByText('PASSED')).toBeTruthy();
   });
 
   it('ends on the clock with no verdict', async () => {
@@ -152,7 +152,7 @@ describe('DeskPage', () => {
     await advance(rule.clockSeconds * 1000);
 
     expect(finishCalls()).toEqual([{ method: 'POST', path: '/api/game/attempts/a1/finish', body: { reason: 'clock' } }]);
-    expect(screen.getByText('DAY PASSED')).toBeTruthy();
+    expect(screen.getByText('PASSED')).toBeTruthy();
   });
 
   it('Next day starts the next attempt with an empty inbox, keeping MailApp mounted', async () => {
@@ -174,11 +174,11 @@ describe('DeskPage', () => {
     expect(screen.getByRole('complementary', { name: 'Inbox' })).toBe(inbox);
   });
 
-  it('Retry day replays the same day, and Back to office returns to the start screen', async () => {
+  it('Replay day replays the same day, and Back to office returns to the start screen', async () => {
     await startDay();
     await advance(rule.clockSeconds * 1000);
 
-    fireEvent.click(screen.getByRole('button', { name: 'RETRY DAY 1' }));
+    fireEvent.click(screen.getByRole('button', { name: 'REPLAY DAY 1' }));
     await settle();
     expect(calls.filter((call) => call.path === '/api/game/attempts').at(-1)?.body).toEqual({ day: 1 });
     expect(emailRow('a2')).not.toBeNull();
@@ -310,7 +310,7 @@ describe('DeskPage', () => {
       await trigger();
 
       expect(lock()).not.toBeNull();
-      expect(screen.getByText('Your files have been encrypted.')).toBeTruthy();
+      expect(screen.getByRole('heading', { name: 'Your files have been encrypted!' })).toBeTruthy();
       expect(deskWrapper()?.hasAttribute('inert')).toBe(true);
     });
 
@@ -330,8 +330,8 @@ describe('DeskPage', () => {
       await trigger();
       expect(deskWrapper()?.hasAttribute('inert')).toBe(true);
 
-      fireEvent.change(screen.getByLabelText(/Missing digit/), { target: { value: '7' } });
-      fireEvent.click(screen.getByRole('button', { name: 'Submit' }));
+      fireEvent.click(screen.getByRole('button', { name: '7' }));
+      fireEvent.click(screen.getByRole('button', { name: 'DECRYPT FILES' }));
       await settle();
 
       expect(lock()).toBeNull();
@@ -346,8 +346,8 @@ describe('DeskPage', () => {
     it('the keys work again once it is solved', async () => {
       await startDay();
       await trigger();
-      fireEvent.change(screen.getByLabelText(/Missing digit/), { target: { value: '7' } });
-      fireEvent.click(screen.getByRole('button', { name: 'Submit' }));
+      fireEvent.click(screen.getByRole('button', { name: '7' }));
+      fireEvent.click(screen.getByRole('button', { name: 'DECRYPT FILES' }));
       await settle();
 
       fireEvent.keyDown(window, { key: 'j' });
