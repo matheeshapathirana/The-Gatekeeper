@@ -25,11 +25,42 @@ export interface DayEndScreenProps {
   onBack(): void;
 }
 
-function Stat({ label, value, testId }: { label: string; value: string; testId: string }) {
+function Stat({
+  label,
+  value,
+  note,
+  testId,
+  className,
+}: {
+  label: string;
+  value: string;
+  note?: string;
+  testId: string;
+  className?: string;
+}) {
   return (
-    <div data-testid={testId} className="flex flex-col gap-1 rounded-[16px] border-3 border-ink bg-white px-5 py-4 shadow-shadow">
-      <span className="text-[12px] font-extrabold tracking-[0.1em] text-muted">{label}</span>
-      <span className="font-display text-[40px] leading-none text-ink">{value}</span>
+    <div
+      data-testid={testId}
+      className={cn('flex min-w-0 flex-1 flex-col gap-0.5 rounded-[14px] border-3 border-ink bg-white px-[18px] py-2 shadow-[4px_4px_0_0_var(--ink)]', className)}
+    >
+      <span className="text-[13px] font-extrabold text-muted">{label}</span>
+      <span className="font-display text-[32px] leading-tight text-ink">{value}</span>
+      {note && <span className="text-[13px] font-bold text-muted">{note}</span>}
+    </div>
+  );
+}
+
+/** The red or green stamp in the corner of the sheet. */
+function Stamp({ passed }: { passed: boolean }) {
+  return (
+    <div
+      className={cn(
+        'flex shrink-0 rotate-[8deg] flex-col items-center rounded-xl border-[7px] px-5 pb-2 pt-1.5 leading-tight',
+        passed ? 'border-mint text-mint' : 'border-alarm text-alarm',
+      )}
+    >
+      <span className="font-display text-[44px] leading-none">{passed ? 'PASSED' : 'FAILED'}</span>
+      <span className="font-mono text-[12px] font-bold">{passed ? 'RAVENMOOR IS SAFE (FOR NOW)' : 'RAVENMOOR IS BREACHED'}</span>
     </div>
   );
 }
@@ -78,51 +109,61 @@ export function DayEndScreen({ day, attemptId, summary, error, onRetryFinish, on
   const reason = summary.failReason ? FAIL_REASONS[summary.failReason] : null;
 
   return (
-    <DayDialog ref={card} labelledBy={headingId} className="max-w-[720px]">
-      <span
-        className={cn(
-          'flex w-fit items-center gap-2 rounded-full border-2 border-ink px-3.5 py-1.5 text-[14px] font-extrabold tracking-[0.06em] text-ink',
-          passed ? 'bg-mint' : 'bg-alarm',
-        )}
-      >
-        <span aria-hidden="true">{passed ? '✓' : '⚑'}</span>
-        {passed ? 'DAY PASSED' : 'DAY FAILED'}
-      </span>
-
-      <div className="flex flex-col gap-1.5">
-        <h2 id={headingId} className="font-display text-[44px] leading-none text-ink sm:text-[56px]">
-          {passed ? 'SHIFT COMPLETE!' : 'SHIFT OVER'}
-        </h2>
-        <p className="text-[18px] text-muted">
-          Day {day} · {DAY_TOPICS[day - 1]}
-          {reason && (
-            <>
-              {' · '}
-              <span className="font-bold text-alarm-ink">{reason}</span>
-            </>
-          )}
-        </p>
+    <DayDialog
+      ref={card}
+      labelledBy={headingId}
+      overlayClassName="wall-stripes"
+      className="max-w-[1200px] gap-3.5 rounded-[10px] border-4 bg-white shadow-[10px_10px_0_0_var(--ink)] sm:px-10 sm:py-[22px]"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex min-w-0 flex-col gap-0.5">
+          <h2 id={headingId} className="font-display text-[32px] leading-tight text-ink sm:text-[40px]">
+            SHIFT REPORT · DAY {day}
+          </h2>
+          <p className="text-[16px] font-extrabold text-muted">
+            {DAY_TOPICS[day - 1]}
+            {reason && (
+              <>
+                {' · '}
+                <span className="text-alarm-ink">{reason}</span>
+              </>
+            )}
+          </p>
+        </div>
+        <Stamp passed={passed} />
       </div>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <Stat testId="score" label="SCORE" value={summary.score.toLocaleString('en-US')} />
-        <Stat testId="correct" label="CORRECT" value={`${summary.correct} of ${summary.decided}`} />
-        <Stat testId="missed" label="MISSED" value={String(summary.missed)} />
+      <div className="flex flex-wrap gap-3.5">
+        <Stat testId="score" label="SCORE" value={summary.score.toLocaleString('en-US')} className="bg-sticky" />
+        <Stat testId="correct" label="CORRECT" value={`${summary.correct} of ${summary.decided}`} note={`${summary.total} emails in the day`} />
+        <Stat
+          testId="breach"
+          label="BREACH METER"
+          value={`${summary.breach}%`}
+          note={passed ? 'survived, below 100%' : 'Ravenmoor was breached'}
+          className="bg-[#fff1dc]"
+        />
+        <Stat testId="missed" label="MISSED" value={String(summary.missed)} note="never decided" />
       </div>
 
       {attemptId && <DayReport attemptId={attemptId} />}
 
-      {/* The main action gets its own row; three labels this size do not fit side by side. */}
-      <div className="flex flex-col gap-4">
-        {hasNext && <Button onClick={onNextDay}>START DAY {day + 1}</Button>}
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Button variant={hasNext ? 'neutral' : 'default'} onClick={onReplay}>
-            RETRY DAY {day}
-          </Button>
-          <Button variant="neutral" onClick={onBack}>
-            BACK TO OFFICE
-          </Button>
-        </div>
+      <div className="flex flex-wrap items-center gap-3.5">
+        <Button variant="neutral" className="h-auto w-auto rounded-[14px] px-5 py-3 text-[18px] leading-none shadow-[3px_3px_0_0_var(--ink)]" onClick={onBack}>
+          BACK TO OFFICE
+        </Button>
+        <Button variant="neutral" className="h-auto w-auto rounded-[14px] px-5 py-3 text-[18px] leading-none shadow-[3px_3px_0_0_var(--ink)]" onClick={onReplay}>
+          {passed ? 'REPLAY' : 'RETRY'} DAY {day}
+        </Button>
+        <span className="ml-auto" />
+        {hasNext && (
+          <>
+            <span className="text-[15px] font-extrabold text-royal">Day {day + 1} unlocked</span>
+            <Button variant="mint" className="h-auto w-auto rounded-[14px] border-4 px-[34px] py-3.5 text-[28px] leading-none" onClick={onNextDay}>
+              START DAY {day + 1}
+            </Button>
+          </>
+        )}
       </div>
     </DayDialog>
   );

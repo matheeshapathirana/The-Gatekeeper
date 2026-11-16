@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fetchReport, type DayReport as Report } from '@/api/game';
 import { DayReport } from './DayReport';
@@ -55,36 +55,64 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe('DayReport', () => {
-  it('shows accuracy, the weakest topic, topic tallies and each decision', async () => {
+  it('shows each decision with its sender, verdict and points', async () => {
     reportMock.mockResolvedValue(base);
     render(<DayReport attemptId="a1" />);
 
     expect(screen.getByRole('status')).toBeTruthy();
-    expect((await screen.findByTestId('accuracy')).textContent).toContain('17%');
+    expect(await screen.findByText('Reset your password')).toBeTruthy();
     expect(reportMock).toHaveBeenCalledWith('a1');
-    expect(screen.getByTestId('weakest').textContent).toBe('You keep missing lookalike links.');
-    expect(screen.getByText('Pressure tactics')).toBeTruthy();
-    expect(screen.queryByText('Senders')).toBeNull(); // no decisions in that topic
-    expect(screen.getByText('Reset your password')).toBeTruthy();
+    expect(screen.getByText('IT Desk')).toBeTruthy();
     expect(screen.getByText('Team lunch')).toBeTruthy();
+    expect(screen.getAllByText('SAFE')).toHaveLength(2);
+    expect(screen.getByText('−50')).toBeTruthy();
+    expect(screen.getByText('+100')).toBeTruthy();
   });
 
-  it('lists missed red flags only for a wrong decision', async () => {
+  it('shows the accuracy of every topic, the weakest one marked, and a note for the unseen ones', async () => {
     reportMock.mockResolvedValue(base);
     render(<DayReport attemptId="a1" />);
-    await screen.findByTestId('accuracy');
+    await screen.findByText('Reset your password');
 
-    fireEvent.click(screen.getByText('Reset your password'));
+    expect(screen.getByRole('progressbar', { name: 'Pressure tactics' }).getAttribute('aria-valuenow')).toBe('100');
+    expect(screen.getByRole('progressbar', { name: 'Links' }).getAttribute('aria-valuenow')).toBe('0');
+    expect(screen.getAllByText('WEAKEST')).toHaveLength(1);
+    // Senders, login pages and attachments had no decisions today.
+    expect(screen.getAllByText('not seen today')).toHaveLength(3);
+    expect(screen.getByRole('progressbar', { name: 'Senders' }).getAttribute('aria-valuenow')).toBeNull();
+  });
+
+  it('puts the weakest topic and its advice on the sticky note', async () => {
+    reportMock.mockResolvedValue(base);
+    render(<DayReport attemptId="a1" />);
+    await screen.findByText('Reset your password');
+
+    expect(screen.getByText('Weakest topic: Links')).toBeTruthy();
+    expect(screen.getByTestId('weakest').textContent).toBe('You keep missing lookalike links.');
+  });
+
+  it('shows what was missed only for a wrong decision', async () => {
+    reportMock.mockResolvedValue(base);
+    render(<DayReport attemptId="a1" />);
+    await screen.findByText('Reset your password');
+
+    expect(screen.getAllByText('MISSED')).toHaveLength(1);
     expect(screen.getByText('The link goes to a lookalike domain.')).toBeTruthy();
-    expect(screen.getByText('The real domain is different.')).toBeTruthy();
-    expect(screen.getAllByText('Red flags you missed')).toHaveLength(1);
+  });
+
+  it('falls back to the explanation when a wrong decision has no missed red flags', async () => {
+    const [wrong, right] = base.decisions;
+    reportMock.mockResolvedValue({ ...base, decisions: [{ ...wrong!, missedFlags: [] }, right!] });
+    render(<DayReport attemptId="a1" />);
+    expect(await screen.findByText('The real domain is different.')).toBeTruthy();
   });
 
   it('shows no weakest-topic note when there is none', async () => {
     reportMock.mockResolvedValue({ ...base, weakestTopic: null });
     render(<DayReport attemptId="a1" />);
-    await screen.findByTestId('accuracy');
+    await screen.findByText('Reset your password');
     expect(screen.queryByTestId('weakest')).toBeNull();
+    expect(screen.queryByText('WEAKEST')).toBeNull();
   });
 
   it('says so when the report cannot be loaded', async () => {
