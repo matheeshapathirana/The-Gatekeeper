@@ -10,7 +10,7 @@ export const TOPIC_LABELS: Record<Topic, string> = {
   pressure: 'Pressure tactics',
 };
 
-const WEAKEST_TEXT: Record<Topic, string> = {
+export const WEAKEST_TEXT: Record<Topic, string> = {
   sender: 'You keep trusting senders you should have questioned.',
   links: 'You keep missing lookalike links.',
   login_page: 'You keep missing fake login pages.',
