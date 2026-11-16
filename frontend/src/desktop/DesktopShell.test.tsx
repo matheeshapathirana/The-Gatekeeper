@@ -5,6 +5,7 @@ import type { PublicScenario, VerdictResult } from '@/events/types';
 import { AppWindow } from './AppWindow';
 import { DesktopShell } from './DesktopShell';
 import { formatClock } from './formatClock';
+import { STATUS_IDLE } from './StatusBar';
 
 afterEach(cleanup);
 
@@ -70,16 +71,33 @@ describe('DesktopShell', () => {
     expect(screen.getByRole('meter').getAttribute('aria-valuenow')).toBe('100');
   });
 
+  it('names the day topic under the day number', () => {
+    render(<DesktopShell />);
+    act(() => gameBus.emit('dayStarted', { attemptId: 'a', day: 3, clockSeconds: 210 }));
+    expect(screen.getByText('Fake login pages')).toBeTruthy();
+  });
+
+  it('shows the points a decision earned next to the score, and none for a loss', () => {
+    render(<DesktopShell />);
+    expect(screen.queryByTestId('hud-delta')).toBeNull();
+
+    act(() => gameBus.emit('verdictResolved', { scenarioId: 'e1', result: { ...result(100, 0), scoreDelta: 100 } }));
+    expect(screen.getByTestId('hud-delta').textContent).toBe('+100');
+
+    act(() => gameBus.emit('verdictResolved', { scenarioId: 'e2', result: { ...result(50, 10), scoreDelta: -50 } }));
+    expect(screen.queryByTestId('hud-delta')).toBeNull();
+  });
+
   it('shows the hovered link in the status bar and clears it', () => {
     render(<DesktopShell />);
     const bar = screen.getByRole('status');
-    expect(bar.textContent).toBe('Ready');
+    expect(bar.textContent).toBe(STATUS_IDLE);
 
     act(() => gameBus.emit('linkHovered', { url: 'https://payflow-verify.net/login' }));
     expect(bar.textContent).toBe('https://payflow-verify.net/login');
 
     act(() => gameBus.emit('linkHovered', { url: null }));
-    expect(bar.textContent).toBe('Ready');
+    expect(bar.textContent).toBe(STATUS_IDLE);
   });
 
   it('opens and closes the Rulebook with the official domains', () => {

@@ -1,4 +1,6 @@
 import { useState, type ReactNode } from 'react';
+import { DAY_TOPICS } from './DayStartScreen';
+import { Dock } from './Dock';
 import { Hud } from './Hud';
 import { Leaderboard } from './Leaderboard';
 import { Rulebook } from './Rulebook';
@@ -8,35 +10,36 @@ import { unreadCount, useHudState } from './useHudState';
 export interface DesktopShellProps {
   /** Seconds left on the day clock; defaults to the day's full length. */
   secondsLeft?: number;
+  /** True while the Browser is open, so the dock can show it. */
+  browserOpen?: boolean;
   /** The app windows (Inbox, Browser, ...). */
   children?: ReactNode;
 }
 
 type Panel = 'rulebook' | 'leaderboard' | null;
 
-const PANEL_BUTTON = 'border-l-3 border-t-3 border-ink bg-sun px-5 font-mono text-[13px] font-bold text-ink';
-
-/** HUD on top, app windows in the middle, status bar at the bottom. */
-export function DesktopShell({ secondsLeft, children }: DesktopShellProps) {
+/** HUD on top, app windows on the striped wall, then the hint bar and the dock. */
+export function DesktopShell({ secondsLeft, browserOpen = false, children }: DesktopShellProps) {
   const hud = useHudState();
   // One side panel at a time: opening one closes the other.
   const [panel, setPanel] = useState<Panel>(null);
   const toggle = (next: Exclude<Panel, null>) => setPanel((open) => (open === next ? null : next));
 
   return (
-    <div className="flex h-dvh flex-col bg-wall">
+    <div className="wall-stripes flex h-dvh flex-col">
       <Hud
         day={hud.day}
+        topic={hud.day === null ? undefined : DAY_TOPICS[hud.day - 1]}
         secondsLeft={secondsLeft ?? hud.clockSeconds}
         score={hud.score}
+        lastDelta={hud.lastDelta}
         breach={hud.breach}
-        unread={unreadCount(hud)}
       />
 
-      <main className="relative flex min-h-0 flex-1 gap-4 p-4">
-        <div className="flex min-h-0 flex-1 flex-col gap-4">{children}</div>
+      <main className="relative flex min-h-0 flex-1 gap-6 px-6 pb-2 pt-6">
+        <div className="flex min-h-0 min-w-0 flex-1 gap-6">{children}</div>
         {panel !== null && (
-          <aside className="w-full max-w-[460px] shrink-0">
+          <aside className="flex w-full max-w-[460px] shrink-0 flex-col">
             {panel === 'rulebook' ? (
               <Rulebook onClose={() => setPanel(null)} />
             ) : (
@@ -46,21 +49,9 @@ export function DesktopShell({ secondsLeft, children }: DesktopShellProps) {
         )}
       </main>
 
-      <div className="flex items-stretch">
-        <div className="min-w-0 flex-1">
-          <StatusBar />
-        </div>
-        <button
-          type="button"
-          aria-pressed={panel === 'leaderboard'}
-          onClick={() => toggle('leaderboard')}
-          className={PANEL_BUTTON}
-        >
-          Leaderboard
-        </button>
-        <button type="button" aria-pressed={panel === 'rulebook'} onClick={() => toggle('rulebook')} className={PANEL_BUTTON}>
-          Rulebook
-        </button>
+      <div className="flex flex-col gap-3 px-6 pb-3 pt-2">
+        <StatusBar />
+        <Dock unread={unreadCount(hud)} browserOpen={browserOpen} panel={panel} onToggle={toggle} />
       </div>
     </div>
   );
