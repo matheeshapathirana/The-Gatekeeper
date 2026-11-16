@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fetchProgress, type DaySummary, type Progress } from '@/api/game';
 import { DayEndScreen } from './DayEndScreen';
 import { DayStartScreen } from './DayStartScreen';
+import { hasSeenHowToPlay, markHowToPlaySeen } from './howToPlaySeen';
 
 vi.mock('@/api/game');
 
@@ -29,6 +30,8 @@ const noPlay: Progress = {
 };
 
 beforeEach(() => {
+  localStorage.clear();
+  markHowToPlaySeen(7);
   progressMock.mockReset();
   progressMock.mockResolvedValue(noPlay);
 });
@@ -41,7 +44,7 @@ const flush = () => act(async () => {});
 describe('DayStartScreen', () => {
   it('enables the days up to unlockedDay and starts the one picked', async () => {
     const onStart = vi.fn();
-    render(<DayStartScreen starting={false} error={null} onStart={onStart} />);
+    render(<DayStartScreen playerId={7} starting={false} error={null} onStart={onStart} />);
     await flush();
 
     expect(screen.getByRole('dialog').getAttribute('aria-modal')).toBe('true');
@@ -53,7 +56,7 @@ describe('DayStartScreen', () => {
   });
 
   it('names all five days and says locked in words', async () => {
-    render(<DayStartScreen starting={false} error={null} onStart={vi.fn()} />);
+    render(<DayStartScreen playerId={7} starting={false} error={null} onStart={vi.fn()} />);
     await flush();
 
     expect(tile(1).textContent).toContain('Obvious scams');
@@ -69,7 +72,7 @@ describe('DayStartScreen', () => {
   });
 
   it('disables every day while starting, and keeps focus inside', async () => {
-    render(<DayStartScreen starting error={null} onStart={vi.fn()} />);
+    render(<DayStartScreen playerId={7} starting error={null} onStart={vi.fn()} />);
     await flush();
     expect([1, 2, 3, 4, 5].every((day) => tile(day).disabled)).toBe(true);
     expect(screen.getByRole('dialog').contains(document.activeElement)).toBe(true);
@@ -77,7 +80,7 @@ describe('DayStartScreen', () => {
 
   it('leaves only Day 1 open when the progress fails to load', async () => {
     progressMock.mockRejectedValue(new Error('down'));
-    render(<DayStartScreen starting={false} error={null} onStart={vi.fn()} />);
+    render(<DayStartScreen playerId={7} starting={false} error={null} onStart={vi.fn()} />);
     await flush();
 
     expect(screen.getByText("Couldn't load your progress")).toBeTruthy();
@@ -93,7 +96,7 @@ describe('DayStartScreen', () => {
       weakestTopic: 'links',
       leaderboardScore: 1412,
     });
-    render(<DayStartScreen starting={false} error={null} onStart={vi.fn()} />);
+    render(<DayStartScreen playerId={7} starting={false} error={null} onStart={vi.fn()} />);
     await flush();
 
     expect(tile(1).textContent).toContain('Best 1,412');
@@ -105,13 +108,13 @@ describe('DayStartScreen', () => {
   });
 
   it('shows no progress panel for a player who has not played', async () => {
-    render(<DayStartScreen starting={false} error={null} onStart={vi.fn()} />);
+    render(<DayStartScreen playerId={7} starting={false} error={null} onStart={vi.fn()} />);
     await flush();
     expect(screen.queryByRole('region', { name: 'Your progress' })).toBeNull();
   });
 
   it('announces a start error', async () => {
-    render(<DayStartScreen starting={false} error="Day 2 is locked." onStart={vi.fn()} />);
+    render(<DayStartScreen playerId={7} starting={false} error="Day 2 is locked." onStart={vi.fn()} />);
     await flush();
     expect(screen.getByRole('alert').textContent).toBe('Day 2 is locked.');
   });
@@ -121,7 +124,7 @@ describe('DayStartScreen', () => {
     document.body.append(outside);
     outside.focus();
 
-    const { unmount } = render(<DayStartScreen starting={false} error={null} onStart={vi.fn()} />);
+    const { unmount } = render(<DayStartScreen playerId={7} starting={false} error={null} onStart={vi.fn()} />);
     await flush();
     expect(document.activeElement).toBe(tile(1));
 
@@ -229,5 +232,86 @@ describe('DayEndScreen', () => {
     const first = screen.getByRole('dialog').querySelector('button');
     expect(first).not.toBeNull();
     expect(document.activeElement).toBe(first);
+  });
+});
+
+describe('how to play', () => {
+  beforeEach(() => localStorage.clear());
+  afterEach(() => vi.restoreAllMocks());
+
+  const card = () => screen.queryByRole('dialog', { name: /how to play/i });
+  const start = (playerId: number | null = 7) =>
+    render(<DayStartScreen playerId={playerId} starting={false} error={null} onStart={vi.fn()} />);
+  const played: Progress = { ...noPlay, topics: noPlay.topics.map((t, i) => (i === 0 ? { ...t, decided: 2, correct: 1 } : t)) };
+
+  it('opens once for a player who has never decided an email', async () => {
+    start();
+    expect(card()).toBeNull(); // not before the progress reply
+    await flush();
+    expect(card()).not.toBeNull();
+    expect(screen.getByRole('dialog', { name: /your week/i, hidden: true }).hasAttribute('inert')).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: /skip/i }));
+    expect(card()).toBeNull();
+    expect(hasSeenHowToPlay(7)).toBe(true);
+    cleanup();
+    start();
+    await flush();
+    expect(card()).toBeNull(); // seen: never again
+  });
+
+  it('stays closed for a returning player, and when progress fails', async () => {
+    progressMock.mockResolvedValue(played);
+    start();
+    await flush();
+    expect(card()).toBeNull();
+    cleanup();
+    progressMock.mockRejectedValue(new Error('down'));
+    start();
+    await flush();
+    expect(card()).toBeNull();
+  });
+
+  it('still shows for a second never-played player on the same browser', async () => {
+    markHowToPlaySeen(7);
+    start(8);
+    await flush();
+    expect(card()).not.toBeNull();
+  });
+
+  it('reopens from the button, even while a day is starting, and Esc closes it', async () => {
+    markHowToPlaySeen(7);
+    render(<DayStartScreen playerId={7} starting error={null} onStart={vi.fn()} />);
+    await flush();
+    fireEvent.keyDown(window, { key: 'Escape' }); // closed: nothing happens
+    expect(card()).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /how to play/i }));
+    expect(card()).not.toBeNull();
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(card()).toBeNull();
+  });
+
+  it('does not reopen when the progress reply lands after a manual open and close', async () => {
+    let reply!: (p: Progress) => void;
+    progressMock.mockReturnValue(new Promise((r) => (reply = r)));
+    start();
+    fireEvent.click(screen.getByRole('button', { name: /how to play/i }));
+    fireEvent.click(screen.getByRole('button', { name: /skip/i }));
+    await act(async () => reply(noPlay));
+    expect(card()).toBeNull();
+  });
+
+  it('works when storage throws', async () => {
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('blocked');
+    });
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('blocked');
+    });
+    start();
+    await flush();
+    expect(card()).not.toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /skip/i }));
+    expect(card()).toBeNull();
+    expect(tile(1).disabled).toBe(false);
   });
 });
