@@ -14,7 +14,12 @@ describe('loadConfig', () => {
       COOKIE_SECURE: false,
       EMAIL_TRANSPORT: 'console',
       OUTBOUND_TIMEOUT_MS: 5000,
+      BANANA_API_URL: 'https://marcconrad.com/uob/banana/api.php',
     });
+  });
+
+  it('rejects a BANANA_API_URL that is not a URL', () => {
+    expect(() => loadConfig({ ...minimal, BANANA_API_URL: 'not a url' })).toThrow(/BANANA_API_URL/);
   });
 
   it('rejects a JWT secret shorter than 32 characters', () => {

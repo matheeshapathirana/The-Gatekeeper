@@ -57,7 +57,6 @@ export function useDeskShortcuts(args: DeskShortcutsArgs): void {
         if (!row || !canDecide(row)) return;
         const verdict = key === 's' ? 'safe' : 'report';
         decide(row, verdict);
-        // Keys can come faster than the inbox re-renders; mark the row decided until the next render says otherwise.
         latest.current = { ...latest.current, rows: rows.map((r) => (r === row ? { ...r, verdict } : r)) };
       }
     }

@@ -1,7 +1,6 @@
 import { createHash, randomInt, timingSafeEqual } from 'node:crypto';
 
 export const OTP_TTL_MS = 5 * 60 * 1000;
-export const MAX_ATTEMPTS = 5;
 export const MAX_RESENDS = 3;
 export const RESEND_GAP_MS = 60 * 1000;
 

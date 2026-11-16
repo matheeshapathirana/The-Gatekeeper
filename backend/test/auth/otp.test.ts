@@ -1,7 +1,6 @@
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import {
-  MAX_ATTEMPTS,
   MAX_RESENDS,
   OTP_TTL_MS,
   RESEND_GAP_MS,
@@ -14,7 +13,6 @@ import {
 describe('otp', () => {
   it('uses the documented limits', () => {
     expect(OTP_TTL_MS).toBe(5 * 60 * 1000);
-    expect(MAX_ATTEMPTS).toBe(5);
     expect(MAX_RESENDS).toBe(3);
     expect(RESEND_GAP_MS).toBe(60 * 1000);
   });

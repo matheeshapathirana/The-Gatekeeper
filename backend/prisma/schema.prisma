@@ -37,6 +37,7 @@ enum IncidentStatus {
   open
   solved
   failed
+  contained
 }
 
 model User {
@@ -52,6 +53,7 @@ model User {
   loginChallenges LoginChallenge[]
   dayAttempts     DayAttempt[]
   auditLogs       AuditLog[]
+  topicStats      TopicStat[]
 
   @@map("users")
 }
@@ -62,7 +64,7 @@ model LoginChallenge {
   userId     Int       @map("user_id")
   codeHash   String    @map("code_hash") // SHA-256 of the 6-digit code
   expiresAt  DateTime  @map("expires_at") // created + 5 minutes
-  attempts   Int       @default(0) // max 5
+  attempts   Int       @default(0) // no longer used: sign-in code tries are not limited
   resends    Int       @default(0) // max 3
   consumedAt DateTime? @map("consumed_at")
   createdAt  DateTime  @default(now()) @map("created_at")
@@ -88,6 +90,7 @@ model Scenario {
 
   attemptScenarios AttemptScenario[]
   verdicts         Verdict[]
+  incidents        RansomwareIncident[]
 
   @@map("scenarios")
 }
@@ -145,15 +148,19 @@ model Verdict {
 }
 
 model RansomwareIncident {
-  id         String         @id @default(uuid())
-  attemptId  String         @map("attempt_id")
-  solution   Int? // current puzzle's answer; never sent to the client
-  triesUsed  Int            @default(0) @map("tries_used") // max 3
-  deadlineAt DateTime       @map("deadline_at") // created + 60 seconds
-  status     IncidentStatus @default(open)
+  id          String         @id @default(uuid())
+  attemptId   String         @map("attempt_id")
+  scenarioId  String         @map("scenario_id") // the email whose attachment started it
+  solution    Int? // current puzzle's answer; never sent to the client
+  puzzleImage String?        @map("puzzle_image") // base64 PNG of the current puzzle
+  triesUsed   Int            @default(0) @map("tries_used") // max 3
+  deadlineAt  DateTime       @map("deadline_at") // created + 60 seconds
+  status      IncidentStatus @default(open)
 
-  attempt DayAttempt @relation(fields: [attemptId], references: [id])
+  attempt  DayAttempt @relation(fields: [attemptId], references: [id])
+  scenario Scenario   @relation(fields: [scenarioId], references: [id])
 
+  @@unique([attemptId, scenarioId]) // one incident per email
   @@index([attemptId])
   @@map("ransomware_incidents")
 }
@@ -169,4 +176,18 @@ model AuditLog {
 
   @@index([userId])
   @@map("audit_log")
+}
+
+// A player's accuracy in one red-flag category, across all their attempts.
+// Written only by the stats listener, one step per verdict.recorded event.
+model TopicStat {
+  userId   Int    @map("user_id")
+  category String
+  decided  Int    @default(0)
+  correct  Int    @default(0)
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@id([userId, category])
+  @@map("topic_stats")
 }

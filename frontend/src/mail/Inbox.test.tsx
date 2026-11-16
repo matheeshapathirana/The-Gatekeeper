@@ -27,10 +27,24 @@ describe('Inbox', () => {
     expect(screen.getByText('09:14')).toBeTruthy();
   });
 
-  it('shows the unread count next to the INBOX heading', () => {
-    renderInbox([], { unread: 5 });
-    const heading = screen.getByRole('heading', { name: /inbox/i });
-    expect(within(heading.parentElement!).getByText('5')).toBeTruthy();
+  it('shows the unread count as a NEW pill, and none when all are read', () => {
+    const { unmount } = render(<Inbox rows={[]} selectedId={null} unread={3} onSelect={() => {}} />);
+    expect(screen.getByText('3 NEW')).toBeTruthy();
+    unmount();
+    renderInbox([], { unread: 0 });
+    expect(screen.queryByText(/NEW/)).toBeNull();
+  });
+
+  it('shows the next-email strip when it knows the schedule', () => {
+    renderInbox([row('a')], { arrival: { secondsToNext: 12, progress: 0.5, decided: 3, total: 8 } });
+    expect(screen.getByText('0:12')).toBeTruthy();
+    expect(screen.getByText('3 of 8 emails decided today')).toBeTruthy();
+    expect(screen.getByRole('progressbar', { name: 'Next email' }).getAttribute('aria-valuenow')).toBe('50');
+  });
+
+  it('says so once every email has arrived', () => {
+    renderInbox([row('a')], { arrival: { secondsToNext: null, progress: 1, decided: 1, total: 1 } });
+    expect(screen.getByText('All emails have arrived')).toBeTruthy();
   });
 
   it('marks unread rows for assistive tech', () => {
@@ -52,17 +66,17 @@ describe('Inbox', () => {
     expect(screen.getByRole('button', { name: /Subject a/ }).getAttribute('aria-current')).toBeNull();
   });
 
-  it('shows the decision as an icon and a word', () => {
+  it('shows the decision as a SAFE or REPORTED pill', () => {
     renderInbox([
       row('a', { openedAt: 1, verdict: 'safe', result: makeResult() }),
       row('b', { openedAt: 1, verdict: 'report', result: makeResult() }),
       row('c', { openedAt: 1 }),
     ]);
-    expect(within(screen.getByRole('button', { name: /Subject a/ })).getByText('Safe')).toBeTruthy();
-    expect(within(screen.getByRole('button', { name: /Subject b/ })).getByText('Reported')).toBeTruthy();
+    expect(within(screen.getByRole('button', { name: /Subject a/ })).getByText('SAFE')).toBeTruthy();
+    expect(within(screen.getByRole('button', { name: /Subject b/ })).getByText('REPORTED')).toBeTruthy();
     const undecided = within(screen.getByRole('button', { name: /Subject c/ }));
-    expect(undecided.queryByText('Safe')).toBeNull();
-    expect(undecided.queryByText('Reported')).toBeNull();
+    expect(undecided.queryByText('SAFE')).toBeNull();
+    expect(undecided.queryByText('REPORTED')).toBeNull();
   });
 
   it('keeps arrival order', () => {

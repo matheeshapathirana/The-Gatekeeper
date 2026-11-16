@@ -32,6 +32,7 @@
   --muted: #5b5b73;
   --alarm: #ff4d4d;
   --alarm-ink: #c8102e;
+  --orange: #ff9f1c;
   /* The link button inside an email, drawn in the Inbox frame. */
   --link-blue: #0b4fd8;
   /* The thin edge of the white letter card around an email's text. */
@@ -63,6 +64,7 @@
   --color-muted: var(--muted);
   --color-alarm: var(--alarm);
   --color-alarm-ink: var(--alarm-ink);
+  --color-orange: var(--orange);
   --color-link-blue: var(--link-blue);
   --color-letter-edge: var(--letter-edge);
 
@@ -104,6 +106,12 @@
 }
 
 @layer base {
+  /* The office wall: 60px stripes every 130px, as in the Final desktop frame. */
+  .wall-stripes {
+    background-color: var(--wall);
+    background-image: repeating-linear-gradient(90deg, var(--wall-stripe) 0 60px, transparent 60px 130px);
+  }
+
   body {
     margin: 0;
     background: var(--wall);

@@ -36,7 +36,6 @@ function CodeForm({ challenge }: { challenge: LoginChallenge }) {
 
   const [code, setCode] = useState('');
   const [expiresAt, setExpiresAt] = useState(() => Date.parse(challenge.expiresAt));
-  const [attemptsLeft, setAttemptsLeft] = useState(5);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [now, setNow] = useState(() => Date.now());
@@ -70,13 +69,7 @@ function CodeForm({ challenge }: { challenge: LoginChallenge }) {
         return;
       }
       if (caught instanceof ApiError && caught.code === 'INVALID_CODE') {
-        const left = typeof caught.details?.attemptsLeft === 'number' ? caught.details.attemptsLeft : 0;
-        setAttemptsLeft(left);
-        setError(
-          left > 0
-            ? `Wrong code, ${left} ${left === 1 ? 'try' : 'tries'} left.`
-            : 'Wrong code, and that was your last try. Clock in again to get a new one.',
-        );
+        setError('Wrong code. Check your inbox and try again.');
         setCode('');
       } else {
         setError(caught instanceof ApiError ? caught.message : 'Something went wrong. Please try again.');
@@ -92,7 +85,6 @@ function CodeForm({ challenge }: { challenge: LoginChallenge }) {
       const { expiresAt: next } = await resendCode({ challengeId: challenge.challengeId });
       setExpiresAt(Date.parse(next));
       setNow(Date.now());
-      setAttemptsLeft(5);
       setCode('');
     } catch (caught) {
       if (caught instanceof ApiError && caught.code === 'CHALLENGE_EXPIRED') {
@@ -147,13 +139,8 @@ function CodeForm({ challenge }: { challenge: LoginChallenge }) {
 
             {error && <FieldError id={ERROR_ID}>{error}</FieldError>}
 
-            {/* Fuse timer and attempts */}
-            <FuseTimer
-              expiresInMs={expiresIn}
-              totalDurationMs={CODE_LIFETIME_MS}
-              attemptsLeft={attemptsLeft}
-              maxAttempts={5}
-            />
+            {/* Fuse timer */}
+            <FuseTimer expiresInMs={expiresIn} totalDurationMs={CODE_LIFETIME_MS} />
 
             {expired && (
               <p className="font-body text-[15px] font-extrabold text-alarm-ink">

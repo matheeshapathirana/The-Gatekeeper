@@ -8,6 +8,8 @@ import { LeaderboardBoard } from './office/LeaderboardBoard';
 import { PerformanceReview } from './office/PerformanceReview';
 import { ShiftCalendar } from './office/ShiftCalendar';
 import { coachStanding } from './office/topics';
+import { HowToPlay } from './HowToPlay';
+import { hasSeenHowToPlay, markHowToPlaySeen } from './howToPlaySeen';
 import { Rulebook } from './Rulebook';
 
 export const DAY_TOPICS = ['Obvious scams', 'Lookalike links', 'Fake login pages', 'Attachments', 'Everything mixed'];
@@ -21,6 +23,7 @@ const initials = (name: string) =>
     .join('') || '?';
 
 export interface DayStartScreenProps {
+  playerId: number | null;
   starting: boolean;
   error: string | null;
   onStart: (day: number) => void;
@@ -67,7 +70,7 @@ function RulebookOverlay({ onClose }: { onClose(): void }) {
  * The office: the week's shifts, how the player is doing per red flag, the coach's advice and the
  * leaderboard. Picking a day (or START) begins that shift.
  */
-export function DayStartScreen({ starting, error, onStart, playerName, onClockOut }: DayStartScreenProps) {
+export function DayStartScreen({ playerId, starting, error, onStart, playerName, onClockOut }: DayStartScreenProps) {
   const headingId = useId();
   // Null until the reply arrives; days, lengths and best scores all come from the server.
   const [progress, setProgress] = useState<Progress | null>(null);
@@ -75,14 +78,24 @@ export function DayStartScreen({ starting, error, onStart, playerName, onClockOu
   const [board, setBoard] = useState<Leaderboard | null>(null);
   const [boardFailed, setBoardFailed] = useState(false);
   const [rulebookOpen, setRulebookOpen] = useState(false);
+  const [howToOpen, setHowToOpen] = useState(false);
   const startButton = useRef<HTMLButtonElement>(null);
   const screen = useRef<HTMLDivElement>(null);
   const closeRulebook = useCallback(() => setRulebookOpen(false), []);
+  const closeHowTo = () => {
+    markHowToPlaySeen(playerId);
+    setHowToOpen(false);
+  };
 
   useEffect(() => {
     let live = true;
     fetchProgress().then(
-      (reply) => live && setProgress(reply),
+      (reply) => {
+        if (!live) return;
+        setProgress(reply);
+        // A player who has never decided an email gets the how-to-play card once.
+        if (reply.topics.every((topic) => topic.decided === 0) && !hasSeenHowToPlay(playerId)) setHowToOpen(true);
+      },
       () => live && setProgressFailed(true),
     );
     fetchLeaderboard().then(
@@ -92,6 +105,7 @@ export function DayStartScreen({ starting, error, onStart, playerName, onClockOu
     return () => {
       live = false;
     };
+    // Fetched once per mount: playerId does not change while the screen is up.
   }, []);
 
   // Modal: when the office closes, focus goes back to where it was before it opened.
@@ -112,7 +126,7 @@ export function DayStartScreen({ starting, error, onStart, playerName, onClockOu
   const loading = progress === null && !progressFailed;
   const busy = starting || loading;
   const unlockedDay = progress?.unlockedDay ?? 1;
-  const days = progress?.days ?? DAY_TOPICS.map((_, index) => ({ day: index + 1, passed: false, bestScore: null }));
+  const days = progress?.days ?? DAY_TOPICS.map((_, index) => ({ day: index + 1, passed: false, bestScore: 0 }));
   const next = days[unlockedDay - 1]!;
   const nextRule = progress?.days[unlockedDay - 1];
   const cleared = days.filter((day) => day.passed).length;
@@ -149,7 +163,7 @@ export function DayStartScreen({ starting, error, onStart, playerName, onClockOu
           'repeating-linear-gradient(to right, var(--wall-stripe) 0px, var(--wall-stripe) 60px, transparent 60px, transparent 130px)',
       }}
     >
-      <div inert={rulebookOpen} className="relative flex min-h-full flex-col">
+      <div inert={rulebookOpen || howToOpen} className="relative flex min-h-full flex-col">
         {/* The desk the clipboard and mug stand on. */}
         <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-[150px] border-t-3 border-ink bg-desk" />
 
@@ -221,6 +235,9 @@ export function DayStartScreen({ starting, error, onStart, playerName, onClockOu
                 <Button variant="neutral" onClick={() => setRulebookOpen(true)} className="sm:w-auto sm:px-8">
                   Rulebook
                 </Button>
+                <Button variant="neutral" onClick={() => setHowToOpen(true)} className="sm:w-auto sm:px-8">
+                  How to play
+                </Button>
               </div>
 
               {progressFailed && <p className="text-[15px] font-bold text-alarm-ink">Couldn't load your progress</p>}
@@ -252,6 +269,7 @@ export function DayStartScreen({ starting, error, onStart, playerName, onClockOu
       </div>
 
       {rulebookOpen && <RulebookOverlay onClose={closeRulebook} />}
+      {howToOpen && <HowToPlay onClose={closeHowTo} />}
     </div>
   );
 }

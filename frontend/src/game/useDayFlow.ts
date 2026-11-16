@@ -92,6 +92,8 @@ export function useDayFlow(): DayFlow {
   const emailCount = useRef(0);
   const pending = useRef(new Set<string>());
   const closed = useRef(new Set<string>());
+  // Ransomware incidents still open: the day's end screen waits for them to be resolved.
+  const incidents = useRef(new Set<string>());
   const resolvedCount = useRef(0);
   const lastResolved = useRef<string | null>(null);
   const endReason = useRef<DayEndReason | null>(null);
@@ -135,10 +137,11 @@ export function useDayFlow(): DayFlow {
     );
   }, []);
 
-  // A verdict still in flight would be rejected as ATTEMPT_OVER, so `finish` waits for it, for every end reason.
+  // A verdict still in flight would be rejected as ATTEMPT_OVER, and an open incident as INCIDENT_OPEN,
+  // so `finish` waits for both, for every end reason.
   const finishWhenSettled = () => {
     const id = attemptId.current;
-    if (!finishWaiting.current || !id || pending.current.size > 0) return;
+    if (!finishWaiting.current || !id || pending.current.size > 0 || incidents.current.size > 0) return;
     finishWaiting.current = false;
     finish(id);
   };
@@ -153,7 +156,7 @@ export function useDayFlow(): DayFlow {
 
   // While `ending`: the day finishes once no verdict is in flight and the card of the last one is closed.
   const finishIfReady = () => {
-    if (phase.current !== 'ending' || pending.current.size > 0) return;
+    if (phase.current !== 'ending' || pending.current.size > 0 || incidents.current.size > 0) return;
     if (lastResolved.current !== null && !closed.current.has(lastResolved.current)) return;
     showEndScreen();
   };
@@ -162,8 +165,10 @@ export function useDayFlow(): DayFlow {
     pending.current.add(scenarioId);
   });
 
-  useGameEvent('verdictResolved', ({ scenarioId }) => {
+  useGameEvent('verdictResolved', ({ scenarioId, result }) => {
     pending.current.delete(scenarioId);
+    // ransomwareTriggered comes right after this event, too late for the finish checks below.
+    if (result.ransomwareIncidentId) incidents.current.add(result.ransomwareIncidentId);
     lastResolved.current = scenarioId;
     resolvedCount.current += 1;
     if (phase.current === 'playing' && resolvedCount.current === emailCount.current) {
@@ -182,6 +187,16 @@ export function useDayFlow(): DayFlow {
   useGameEvent('feedbackClosed', ({ scenarioId }) => {
     closed.current.add(scenarioId);
     finishIfReady();
+  });
+
+  useGameEvent('ransomwareTriggered', ({ incidentId }) => {
+    incidents.current.add(incidentId);
+  });
+
+  useGameEvent('ransomwareResolved', ({ incidentId }) => {
+    incidents.current.delete(incidentId);
+    finishIfReady();
+    finishWhenSettled();
   });
 
   useGameEvent('dayEnded', ({ reason }) => {
@@ -218,6 +233,7 @@ export function useDayFlow(): DayFlow {
       emailCount.current = count;
       pending.current = new Set();
       closed.current = new Set();
+      incidents.current = new Set();
       resolvedCount.current = 0;
       lastResolved.current = null;
       endReason.current = null;

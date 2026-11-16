@@ -1,9 +1,10 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DaySummary } from '@/api/game';
+import { AuthProvider } from '@/auth/AuthContext';
 import type { PublicScenario, VerdictResult } from '@/events/types';
 import { makeResult, makeScenario } from '@/mail/testFixtures';
-import { AuthProvider } from '@/auth/AuthContext';
+import { gameBus } from '@/events/gameBus';
 import { DeskPage } from './DeskPage';
 
 const rule = { emailCount: 1, arrivalSeconds: 20, clockSeconds: 180 };
@@ -35,6 +36,11 @@ let emails: Record<string, PublicScenario[]>;
 let attemptCount: number;
 // When set, POST /attempts waits for it, so a test can look at the screen while a day is starting.
 let startGate: Promise<void> | null;
+// The email each new attempt serves; the browser tests swap in one with a login page.
+let scenarioFor: (attemptId: string) => PublicScenario;
+// What the ransomware routes answer; the lock screen tests swap these.
+let openReply: unknown;
+let answerReply: unknown;
 
 const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200 });
 
@@ -56,7 +62,7 @@ function fakeServer(input: RequestInfo | URL, init: RequestInit = {}): Promise<R
   if (method === 'POST' && path === '/api/game/attempts') {
     attemptCount += 1;
     const attemptId = `a${attemptCount}`;
-    emails[attemptId] = [makeScenario({ id: `s-${attemptId}`, subject: `Subject ${attemptId}` })];
+    emails[attemptId] = [scenarioFor(attemptId)];
     return Promise.resolve(json({ ...rule, attemptId, day: (body as { day: number }).day }));
   }
   const next = path.match(/^\/api\/game\/attempts\/(\w+)\/next$/);
@@ -65,6 +71,11 @@ function fakeServer(input: RequestInfo | URL, init: RequestInit = {}): Promise<R
     return Promise.resolve(scenario ? json({ scenario }) : new Response(null, { status: 204 }));
   }
   if (path.endsWith('/verdicts')) return Promise.resolve(json(result));
+  if (method === 'POST' && /\/attachments\/[^/]+\/open$/.test(path)) return Promise.resolve(json(openReply));
+  if (method === 'POST' && /\/ransomware\/\w+\/puzzle$/.test(path)) {
+    return Promise.resolve(json({ status: 'open', image: 'data:image/png;base64,abc', triesLeft: 3, secondsLeft: 60 }));
+  }
+  if (method === 'POST' && /\/ransomware\/\w+\/answer$/.test(path)) return Promise.resolve(json(answerReply));
   if (path.endsWith('/finish')) return Promise.resolve(json(summary));
   return Promise.reject(new Error(`unexpected ${method} ${path}`));
 }
@@ -75,6 +86,9 @@ beforeEach(() => {
   emails = {};
   attemptCount = 0;
   startGate = null;
+  scenarioFor = (attemptId) => makeScenario({ id: `s-${attemptId}`, subject: `Subject ${attemptId}` });
+  openReply = { malicious: true, incidentId: 'i1' };
+  answerReply = { correct: true, triesLeft: 3, status: 'solved', breach: 10, dayFailed: false };
   vi.stubGlobal('fetch', vi.fn(fakeServer));
 });
 
@@ -132,7 +146,7 @@ describe('DeskPage', () => {
     await settle();
 
     expect(finishCalls()).toEqual([{ method: 'POST', path: '/api/game/attempts/a1/finish', body: { reason: 'all_decided' } }]);
-    expect(screen.getByText('DAY PASSED')).toBeTruthy();
+    expect(screen.getByText('PASSED')).toBeTruthy();
     expect(screen.getByText('1 of 1')).toBeTruthy();
   });
 
@@ -149,7 +163,7 @@ describe('DeskPage', () => {
     await settle();
 
     expect(finishCalls()).toHaveLength(1);
-    expect(screen.getByText('DAY PASSED')).toBeTruthy();
+    expect(screen.getByText('PASSED')).toBeTruthy();
   });
 
   it('ends on the clock with no verdict', async () => {
@@ -158,7 +172,7 @@ describe('DeskPage', () => {
     await advance(rule.clockSeconds * 1000);
 
     expect(finishCalls()).toEqual([{ method: 'POST', path: '/api/game/attempts/a1/finish', body: { reason: 'clock' } }]);
-    expect(screen.getByText('DAY PASSED')).toBeTruthy();
+    expect(screen.getByText('PASSED')).toBeTruthy();
   });
 
   it('Next day starts the next attempt with an empty inbox, keeping MailApp mounted', async () => {
@@ -180,11 +194,11 @@ describe('DeskPage', () => {
     expect(screen.getByRole('complementary', { name: 'Inbox' })).toBe(inbox);
   });
 
-  it('Retry day replays the same day, and Back to office returns to the start screen', async () => {
+  it('Replay day replays the same day, and Back to office returns to the start screen', async () => {
     await startDay();
     await advance(rule.clockSeconds * 1000);
 
-    fireEvent.click(screen.getByRole('button', { name: 'RETRY DAY 1' }));
+    fireEvent.click(screen.getByRole('button', { name: 'REPLAY DAY 1' }));
     await settle();
     expect(calls.filter((call) => call.path === '/api/game/attempts').at(-1)?.body).toEqual({ day: 1 });
     expect(emailRow('a2')).not.toBeNull();
@@ -203,12 +217,12 @@ describe('DeskPage', () => {
     startGate = new Promise((resolve) => {
       release = resolve;
     });
-    fireEvent.click(screen.getByRole('button', { name: 'RETRY DAY 1' }));
+    fireEvent.click(screen.getByRole('button', { name: 'REPLAY DAY 1' }));
     await settle();
 
     expect(screen.queryByRole('dialog', { name: "THIS WEEK'S SHIFTS" })).toBeNull();
     expect(screen.getByText('Opening the inbox…')).toBeTruthy();
-    expect((screen.getByRole('button', { name: 'RETRY DAY 1' }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole('button', { name: 'REPLAY DAY 1' }) as HTMLButtonElement).disabled).toBe(true);
     expect(calls.filter((call) => call.path === '/api/game/leaderboard')).toHaveLength(1);
 
     release();
@@ -236,5 +250,205 @@ describe('DeskPage', () => {
     fireEvent.keyDown(window, { key: 'j' });
     expect(calls.some((call) => call.path.endsWith('/verdicts'))).toBe(false);
     expect(screen.getByRole('dialog', { name: "THIS WEEK'S SHIFTS" })).toBeTruthy();
+  });
+
+  describe('the Browser app', () => {
+    const page = {
+      url: 'http://payfiow.com/secure',
+      secure: false,
+      brand: 'PayFlow',
+      title: 'Verify your PayFlow account',
+      fields: ['email', 'password'],
+    };
+
+    beforeEach(() => {
+      scenarioFor = (attemptId) =>
+        makeScenario({
+          id: `s-${attemptId}`,
+          kind: 'login_page',
+          subject: `Subject ${attemptId}`,
+          body: '{{link:go}}',
+          links: [{ id: 'go', text: 'Sign in to PayFlow', href: page.url, page }],
+        });
+    });
+
+    const verdictCalls = () => calls.filter((call) => call.path.endsWith('/verdicts'));
+
+    async function openBrowser() {
+      await startDay();
+      fireEvent.click(emailRow('a1')!);
+      fireEvent.click(screen.getByRole('link', { name: 'Sign in to PayFlow' }));
+      await settle();
+    }
+
+    it('opens in place of the Inbox', async () => {
+      await openBrowser();
+      expect(screen.getByRole('region', { name: 'Browser' })).toBeTruthy();
+      expect(screen.queryByRole('region', { name: 'Inbox' })).toBeNull();
+    });
+
+    it('turns the desk keys off while it is open', async () => {
+      await openBrowser();
+      fireEvent.keyDown(window, { key: 's' });
+      fireEvent.keyDown(window, { key: 'r' });
+      await settle();
+      expect(verdictCalls()).toEqual([]);
+    });
+
+    it('Sign in sends signed_in, then the Inbox comes back with the feedback card', async () => {
+      await openBrowser();
+      fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+      await settle();
+
+      expect(verdictCalls().map((call) => (call.body as { verdict: string }).verdict)).toEqual(['signed_in']);
+      expect(screen.queryByRole('region', { name: 'Browser' })).toBeNull();
+      expect(screen.getByRole('region', { name: 'Inbox' })).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'NEXT EMAIL' })).toBeTruthy();
+    });
+
+    it('stays shut for an ordinary email whose link has a page (Day 1 d1-password-expiry)', async () => {
+      const loginPage = scenarioFor;
+      scenarioFor = (attemptId) => ({ ...loginPage(attemptId), kind: 'email' });
+      await startDay();
+      fireEvent.click(emailRow('a1')!);
+      fireEvent.click(screen.getByRole('link', { name: 'Sign in to PayFlow' }));
+      await settle();
+      expect(screen.queryByRole('region', { name: 'Browser' })).toBeNull();
+      expect(screen.getByRole('region', { name: 'Inbox' })).toBeTruthy();
+    });
+
+    it('Esc closes it without a verdict', async () => {
+      await openBrowser();
+      expect(screen.getByRole('region', { name: 'Browser' })).toBeTruthy();
+      fireEvent.keyDown(window, { key: 'Escape' });
+      await settle();
+
+      expect(screen.queryByRole('region', { name: 'Browser' })).toBeNull();
+      expect(screen.getByRole('region', { name: 'Inbox' })).toBeTruthy();
+      expect(verdictCalls()).toEqual([]);
+    });
+  });
+
+  describe('ransomware', () => {
+    const verdictCalls = () => calls.filter((call) => call.path.endsWith('/verdicts'));
+    const lock = () => screen.queryByRole('alertdialog');
+    const trigger = async (incidentId = 'i1') => {
+      act(() => gameBus.emit('ransomwareTriggered', { incidentId }));
+      await settle();
+    };
+
+    it('covers the desk with the lock screen and makes the desk inert', async () => {
+      await startDay();
+      expect(lock()).toBeNull();
+
+      await trigger();
+
+      expect(lock()).not.toBeNull();
+      expect(screen.getByRole('heading', { name: 'Your files have been encrypted!' })).toBeTruthy();
+      expect(deskWrapper()?.hasAttribute('inert')).toBe(true);
+    });
+
+    it('turns J, K, S and R off while it is open', async () => {
+      await startDay();
+      await trigger();
+
+      for (const key of ['j', 'k', 's', 'r']) fireEvent.keyDown(window, { key });
+      await settle();
+
+      expect(verdictCalls()).toEqual([]);
+    });
+
+    it('solving it removes the lock, and the clock resumes', async () => {
+      await startDay();
+      await advance(10_000);
+      await trigger();
+      expect(deskWrapper()?.hasAttribute('inert')).toBe(true);
+
+      fireEvent.click(screen.getByRole('button', { name: '7' }));
+      fireEvent.click(screen.getByRole('button', { name: 'DECRYPT FILES' }));
+      await settle();
+
+      expect(lock()).toBeNull();
+      expect(deskWrapper()?.hasAttribute('inert')).toBe(false);
+      expect(calls.find((call) => call.path === '/api/game/ransomware/i1/answer')?.body).toEqual({ answer: 7 });
+
+      // The clock runs again: the rest of the day still ends it with `clock`.
+      await advance(rule.clockSeconds * 1000);
+      expect(finishCalls().map((call) => call.body)).toEqual([{ reason: 'clock' }]);
+    });
+
+    it('the keys work again once it is solved', async () => {
+      await startDay();
+      await trigger();
+      fireEvent.click(screen.getByRole('button', { name: '7' }));
+      fireEvent.click(screen.getByRole('button', { name: 'DECRYPT FILES' }));
+      await settle();
+
+      fireEvent.keyDown(window, { key: 'j' });
+      fireEvent.keyDown(window, { key: 's' });
+      await settle();
+
+      expect(verdictCalls()).toHaveLength(1);
+    });
+
+    it('a malicious attachment click on an opened email reaches the lock screen', async () => {
+      scenarioFor = (attemptId) =>
+        makeScenario({ id: `s-${attemptId}`, subject: `Subject ${attemptId}`, attachment: { name: 'invoice.pdf.exe', sizeKb: 240 } });
+      await startDay();
+      fireEvent.click(emailRow('a1')!);
+
+      fireEvent.click(screen.getByRole('button', { name: /invoice\.pdf\.exe/ }));
+      await settle();
+
+      expect(calls.find((call) => call.path.endsWith('/open'))).toMatchObject({
+        method: 'POST',
+        path: '/api/game/attempts/a1/attachments/s-a1/open',
+      });
+      expect(lock()).not.toBeNull();
+      expect(calls.some((call) => call.path === '/api/game/ransomware/i1/puzzle')).toBe(true);
+    });
+
+    it('a harmless attachment shows its preview and no lock', async () => {
+      openReply = { malicious: false, preview: 'Payslip for May' };
+      scenarioFor = (attemptId) =>
+        makeScenario({ id: `s-${attemptId}`, subject: `Subject ${attemptId}`, attachment: { name: 'payslip.pdf', sizeKb: 90 } });
+      await startDay();
+      fireEvent.click(emailRow('a1')!);
+
+      fireEvent.click(screen.getByRole('button', { name: /payslip\.pdf/ }));
+      await settle();
+
+      expect(screen.getByText('Payslip for May')).toBeTruthy();
+      expect(lock()).toBeNull();
+    });
+
+    it('a new day removes a lock left open', async () => {
+      await startDay();
+      await trigger();
+      expect(lock()).not.toBeNull();
+
+      act(() => gameBus.emit('dayStarted', { attemptId: 'a9', day: 1, clockSeconds: 180 }));
+      await settle();
+
+      expect(lock()).toBeNull();
+    });
+
+    it('shows the next incident after the first resolves', async () => {
+      await startDay();
+      await trigger('i1');
+      await trigger('i2');
+      expect(calls.filter((call) => call.path.endsWith('/puzzle')).map((call) => call.path)).toEqual([
+        '/api/game/ransomware/i1/puzzle',
+      ]);
+
+      act(() => gameBus.emit('ransomwareResolved', { incidentId: 'i1', solved: true }));
+      await settle();
+
+      expect(lock()).not.toBeNull();
+      expect(calls.filter((call) => call.path.endsWith('/puzzle')).map((call) => call.path)).toEqual([
+        '/api/game/ransomware/i1/puzzle',
+        '/api/game/ransomware/i2/puzzle',
+      ]);
+    });
   });
 });

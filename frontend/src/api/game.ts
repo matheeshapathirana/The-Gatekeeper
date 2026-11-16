@@ -1,4 +1,4 @@
-import type { PublicScenario, Verdict, VerdictResult } from '@/events/types';
+import type { LeaderboardEntry, PublicScenario, Verdict, VerdictResult } from '@/events/types';
 import type { DayRule } from '@/game/dayTimer';
 import { request } from './client';
 
@@ -39,39 +39,47 @@ export function finishAttempt(attemptId: string, reason: 'clock' | 'all_decided'
 
 export type Topic = 'sender' | 'links' | 'login_page' | 'attachments' | 'pressure';
 
-export type DayProgress = {
-  day: number;
-  emailCount: number;
-  clockSeconds: number;
-  passed: boolean;
-  /** Best score of a passed attempt; null until the day is passed. */
-  bestScore: number | null;
+export type ReportDecision = {
+  scenarioId: string;
+  sender: string;
+  subject: string;
+  isPhishing: boolean;
+  verdict: Verdict;
+  correct: boolean;
+  scoreDelta: number;
+  missedFlags: { category: Topic; text: string }[];
+  explanation: string;
 };
 
+export type DayReport = DaySummary & {
+  day: number;
+  accuracy: number;
+  decisions: ReportDecision[];
+  categories: { topic: Topic; correct: number; decided: number }[];
+  weakestTopic: Topic | null;
+};
+
+/** The full report of a finished day. */
+export function fetchReport(attemptId: string): Promise<DayReport> {
+  return request<DayReport>('GET', `/api/game/attempts/${attemptId}/report`);
+}
+
 export type Progress = {
-  /** The highest day the player may start. */
   unlockedDay: number;
-  days: DayProgress[];
-  /** Decisions per red-flag topic, across all of the player's attempts. */
+  days: { day: number; emailCount: number; clockSeconds: number; passed: boolean; bestScore: number }[];
   topics: { topic: Topic; correct: number; decided: number }[];
   weakestTopic: Topic | null;
   leaderboardScore: number;
 };
 
-export type LeaderboardEntry = { rank: number; displayName: string; score: number; you: boolean };
-
-export type Leaderboard = {
-  entries: LeaderboardEntry[];
-  /** The player's own row when they rank below `entries`. */
-  you: LeaderboardEntry | null;
-};
-
-/** What the office shows about the player: unlocked days, best scores and accuracy per topic. */
+/** What the player may start, and how they are doing across all their play. */
 export function fetchProgress(): Promise<Progress> {
   return request<Progress>('GET', '/api/game/progress');
 }
 
-/** The top 10 players, plus the player's own row when they rank lower. */
+/** The top 10, and your own row when you rank below 10 (otherwise null). */
+export type Leaderboard = { entries: LeaderboardEntry[]; you: LeaderboardEntry | null };
+
 export function fetchLeaderboard(): Promise<Leaderboard> {
   return request<Leaderboard>('GET', '/api/game/leaderboard');
 }

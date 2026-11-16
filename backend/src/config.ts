@@ -13,7 +13,10 @@ const schema = z
     EMAIL_TRANSPORT: z.enum(['resend', 'console']).default('console'),
     RESEND_API_KEY: z.string().min(1).optional(),
     EMAIL_FROM: z.string().min(1).default('The Gatekeeper <security@mail.example.com>'),
+    BANANA_API_URL: z.url().default('https://marcconrad.com/uob/banana/api.php'),
     OUTBOUND_TIMEOUT_MS: z.coerce.number().int().positive().default(5000),
+    // Dev only: replaces every day's arrival pace. Leave unset to use dayRules.
+    ARRIVAL_SECONDS: z.coerce.number().positive().optional(),
   })
   .superRefine((config, ctx) => {
     if (config.EMAIL_TRANSPORT === 'resend' && !config.RESEND_API_KEY) {

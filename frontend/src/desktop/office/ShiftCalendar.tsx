@@ -1,5 +1,7 @@
-import type { DayProgress } from '@/api/game';
+import type { Progress } from '@/api/game';
 import { cn } from '@/lib/utils';
+
+type DayProgress = Progress['days'][number];
 
 const WEEKDAYS = ['MON', 'TUE', 'WED', 'THU', 'FRI'];
 
