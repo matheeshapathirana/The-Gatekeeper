@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { feedbackCopy, feedbackTag } from './feedbackCopy';
+import { feedbackCopy, feedbackPills } from './feedbackCopy';
 import { makeResult } from './testFixtures';
 
 describe('feedbackCopy', () => {
@@ -8,6 +8,7 @@ describe('feedbackCopy', () => {
       heading: 'NICE CATCH!',
       sentence: 'That email was phishing, and you reported it.',
       tone: 'good',
+      phishing: true,
     });
   });
 
@@ -16,6 +17,7 @@ describe('feedbackCopy', () => {
       heading: 'ALL CLEAR!',
       sentence: 'That email was genuine, and you let it through.',
       tone: 'good',
+      phishing: false,
     });
   });
 
@@ -24,6 +26,7 @@ describe('feedbackCopy', () => {
       heading: 'FALSE ALARM',
       sentence: 'That email was genuine, so reporting it cost you points.',
       tone: 'bad',
+      phishing: false,
     });
   });
 
@@ -32,6 +35,7 @@ describe('feedbackCopy', () => {
       heading: 'YOU GOT PHISHED',
       sentence: 'That email was phishing, and you trusted it.',
       tone: 'bad',
+      phishing: true,
     });
   });
 
@@ -44,20 +48,21 @@ describe('feedbackCopy', () => {
       heading: 'YOU GOT PHISHED',
       sentence: 'That page was fake, and you signed in.',
       tone: 'bad',
+      phishing: true,
     });
   });
 });
 
-describe('feedbackTag', () => {
-  it('a correct verdict shows the points won', () => {
-    expect(feedbackTag('report', makeResult({ correct: true, scoreDelta: 100 }))).toBe('CORRECT · +100 POINTS');
+describe('feedbackPills', () => {
+  it('a correct verdict shows the points won and the breach', () => {
+    expect(feedbackPills(makeResult({ correct: true, scoreDelta: 100 }))).toEqual(['+100 correct', 'Breach +0%']);
   });
 
   it('a false alarm shows the points lost', () => {
-    expect(feedbackTag('report', makeResult({ correct: false, scoreDelta: -25 }))).toBe('NOT QUITE · −25 POINTS');
+    expect(feedbackPills(makeResult({ correct: false, scoreDelta: -25 }))).toEqual(['−25 points', 'Breach +0%']);
   });
 
   it('trusting phishing shows the breach added', () => {
-    expect(feedbackTag('safe', makeResult({ correct: false, breachDelta: 25 }))).toBe('NOT QUITE · +25% BREACH');
+    expect(feedbackPills(makeResult({ correct: false, breachDelta: 25 }))).toEqual(['+0 points', 'Breach +25%']);
   });
 });
