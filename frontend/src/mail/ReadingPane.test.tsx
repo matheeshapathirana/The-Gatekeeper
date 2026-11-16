@@ -28,7 +28,7 @@ describe('ReadingPane', () => {
     expect(screen.getByRole('heading', { name: 'Unusual sign-in detected' })).toBeTruthy();
     expect(screen.getByText('PayFlow Security')).toBeTruthy();
     expect(screen.getByText('to me · Today 09:14')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'click to show address' })).toBeTruthy();
+    expect(screen.getByTestId('sender-address').textContent).toBe('<alerts@payflow-verify.net>');
     expect(screen.getByText('We noticed a sign-in from a new device.')).toBeTruthy();
   });
 

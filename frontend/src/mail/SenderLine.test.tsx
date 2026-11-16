@@ -1,50 +1,28 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { gameBus } from '@/events/gameBus';
-import type { GameEvents } from '@/events/types';
+import { cleanup, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it } from 'vitest';
 import { SenderLine } from './SenderLine';
 
-let inspected: GameEvents['senderInspected'][];
-let off: () => void;
+afterEach(cleanup);
 
-beforeEach(() => {
-  inspected = [];
-  off = gameBus.on('senderInspected', (payload) => inspected.push(payload));
-});
-
-afterEach(() => {
-  off();
-  cleanup();
-});
-
-const props = { scenarioId: 's1', name: 'PayFlow Security', address: 'alerts@payflow-verify.net' };
+const props = { name: 'PayFlow Security', address: 'alerts@payflow-verify.net' };
 
 describe('SenderLine', () => {
-  it('hides the address until the name is clicked', () => {
+  it('shows the name and the real address with no click needed', () => {
     render(<SenderLine {...props} />);
-    expect(screen.queryByText(/alerts@payflow-verify\.net/)).toBeNull();
-    expect(screen.getByRole('button', { name: 'click to show address' }).getAttribute('aria-expanded')).toBe('false');
+    expect(screen.getByText('PayFlow Security')).toBeTruthy();
+    expect(screen.getByTestId('sender-address').textContent).toBe('<alerts@payflow-verify.net>');
+    expect(screen.queryByRole('button')).toBeNull();
   });
 
-  it('click reveals the address', () => {
+  it('makes the domain bold and leaves the verdict to the player', () => {
     render(<SenderLine {...props} />);
-    fireEvent.click(screen.getByRole('button', { name: 'click to show address' }));
-    expect(screen.getByText('<alerts@payflow-verify.net>')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'address shown' }).getAttribute('aria-expanded')).toBe('true');
+    const address = screen.getByTestId('sender-address');
+    expect(address.querySelector('strong')?.textContent).toBe('payflow-verify.net');
+    expect(screen.queryByText(/NOT /)).toBeNull();
   });
 
-  it('emits senderInspected once, however many clicks', () => {
-    render(<SenderLine {...props} />);
-    const button = screen.getByRole('button', { name: 'click to show address' });
-    fireEvent.click(button);
-    fireEvent.click(button);
-    expect(inspected).toEqual([{ scenarioId: 's1' }]);
-  });
-
-  it('a different email starts hidden again', () => {
-    const { rerender } = render(<SenderLine {...props} />);
-    fireEvent.click(screen.getByRole('button', { name: 'click to show address' }));
-    rerender(<SenderLine scenarioId="s2" name="CloudBox" address="share@cloudbox.example" />);
-    expect(screen.queryByText(/share@cloudbox\.example/)).toBeNull();
+  it('shows the arrival time under the name', () => {
+    render(<SenderLine {...props} arrivedAt="09:14" />);
+    expect(screen.getByText('to me · Today 09:14')).toBeTruthy();
   });
 });
