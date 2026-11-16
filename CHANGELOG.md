@@ -4,6 +4,10 @@ All notable changes to The Gatekeeper are recorded here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- Achievements: six badges earned from play, an Achievements app on the desk, and shareable image cards for achievements and your leaderboard rank.
+
 ## [1.0.0] - 2026-11-16
 
 ### Added
