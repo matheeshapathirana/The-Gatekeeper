@@ -6,6 +6,7 @@ All notable changes to The Gatekeeper are recorded here. The format follows [Kee
 
 ### Added
 
+- **Sender address always visible** (Figma "Screens - Final" frame 06): the reading pane shows the sender's real address beside the name as soon as an email is open, with the domain in bold, so the player no longer has to click to see it. Nothing marks the address as genuine or fake. The `senderInspected` event is removed because nothing fires or listens to it any more. While a link is hovered the hint bar turns dark purple with a red edge, shows the URL with its domain in yellow and a "REAL DESTINATION" pill.
 - **Final desk design** (design pass, Figma "Screens - Final" frame 05): the game desktop now matches the Final Inbox screen.
   - The HUD is a cream bar with the "G" badge, the day and its topic, a SHIFT clock, the score with a green chip for the points the last decision earned, and a breach bar that turns from yellow to orange to red. The unread count moved from the HUD to the Inbox title ("3 NEW") and the dock badge.
   - The desk sits on the striped blue wall. The Inbox and the reading pane are two windows with title-bar dots; list rows have avatars, a blue left edge on the open email, an unread dot, and SAFE / REPORTED pills on decided emails. Under the list, a strip counts down to the next email and shows how many are decided (`NextArrival`, fed by the day's rule and active time).

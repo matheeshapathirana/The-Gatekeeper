@@ -26,7 +26,6 @@ export function ReadingPane({ row }: { row: InboxRow | null }) {
       <header className="flex shrink-0 flex-col gap-3 border-b-2 border-[#e4e0d0] px-7 pb-4 pt-5">
         <h2 className="font-display text-[28px] leading-tight text-ink">{scenario.subject}</h2>
         <SenderLine
-          scenarioId={scenario.id}
           name={scenario.sender.name}
           address={scenario.sender.address}
           arrivedAt={row.arrivedAt}
