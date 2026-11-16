@@ -220,7 +220,7 @@ export function DayStartScreen({ playerId, starting, error, onStart, playerName,
             />
 
             <div className="flex flex-col gap-3">
-              <div className="flex flex-col gap-4 sm:flex-row sm:items-stretch">
+              <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-stretch">
                 <Button
                   ref={startButton}
                   variant="mint"
@@ -236,15 +236,18 @@ export function DayStartScreen({ playerId, starting, error, onStart, playerName,
                       : nextRule && `${formatClock(nextRule.clockSeconds)} shift · ${nextRule.emailCount} emails`}
                   </span>
                 </Button>
-                <Button variant="neutral" onClick={() => setRulebookOpen(true)} className="sm:w-auto sm:px-8">
-                  Rulebook
-                </Button>
-                <Button variant="neutral" onClick={() => setAchievementsOpen(true)} className="sm:w-auto sm:px-8">
-                  Achievements
-                </Button>
-                <Button variant="neutral" onClick={() => setHowToOpen(true)} className="sm:w-auto sm:px-8">
-                  How to play
-                </Button>
+                {/* Their own group, so the row wraps below START instead of running into the leaderboard. */}
+                <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap">
+                  <Button variant="neutral" onClick={() => setRulebookOpen(true)} className="sm:w-auto sm:px-8">
+                    Rulebook
+                  </Button>
+                  <Button variant="neutral" onClick={() => setAchievementsOpen(true)} className="sm:w-auto sm:px-8">
+                    Achievements
+                  </Button>
+                  <Button variant="neutral" onClick={() => setHowToOpen(true)} className="sm:w-auto sm:px-8">
+                    How to play
+                  </Button>
+                </div>
               </div>
 
               {progressFailed && <p className="text-[15px] font-bold text-alarm-ink">Couldn't load your progress</p>}
