@@ -176,7 +176,15 @@ export function drawShareCard(ctx: CanvasRenderingContext2D, card: ShareCard): v
   ctx.textBaseline = 'middle';
 
   ctx.fillStyle = INK;
-  ctx.font = `96px ${TITLE_FONT}`;
+  // Long titles ("RANSOMWARE SURVIVOR") shrink to fit inside the border instead of spilling out.
+  const maxTitleWidth = CARD_SIZE - 240;
+  let titleSize = 96;
+  ctx.font = `${titleSize}px ${TITLE_FONT}`;
+  const measured = ctx.measureText?.(title)?.width;
+  if (measured && measured > maxTitleWidth) {
+    titleSize = Math.floor((titleSize * maxTitleWidth) / measured);
+    ctx.font = `${titleSize}px ${TITLE_FONT}`;
+  }
   ctx.fillText(title, mid, 620);
 
   ctx.fillStyle = MUTED;
