@@ -71,10 +71,13 @@ export function DayEndScreen({ day, attemptId, summary, error, onRetryFinish, on
   const card = useRef<HTMLDivElement>(null);
   const view = summary ? 'done' : error ? 'error' : 'loading';
 
-  // Each change of content moves focus to its first button, or to the card while there is none.
+  // Each change of content moves focus to the main action (marked `data-primary`), else to the first
+  // button, else to the card while there is none.
   useEffect(() => {
-    const first = card.current?.querySelector<HTMLElement>('button:not([disabled])');
-    (first ?? card.current)?.focus();
+    const target =
+      card.current?.querySelector<HTMLElement>('[data-primary]:not([disabled])') ??
+      card.current?.querySelector<HTMLElement>('button:not([disabled])');
+    (target ?? card.current)?.focus();
   }, [view]);
 
   if (!summary) {
@@ -152,14 +155,24 @@ export function DayEndScreen({ day, attemptId, summary, error, onRetryFinish, on
         <Button variant="neutral" className="h-auto w-auto rounded-[14px] px-5 py-3 text-[18px] leading-none shadow-[3px_3px_0_0_var(--ink)]" onClick={onBack}>
           BACK TO OFFICE
         </Button>
-        <Button variant="neutral" className="h-auto w-auto rounded-[14px] px-5 py-3 text-[18px] leading-none shadow-[3px_3px_0_0_var(--ink)]" onClick={onReplay}>
+        <Button
+          variant="neutral"
+          data-primary={hasNext ? undefined : ''}
+          className="h-auto w-auto rounded-[14px] px-5 py-3 text-[18px] leading-none shadow-[3px_3px_0_0_var(--ink)]"
+          onClick={onReplay}
+        >
           {passed ? 'REPLAY' : 'RETRY'} DAY {day}
         </Button>
         <span className="ml-auto" />
         {hasNext && (
           <>
             <span className="text-[15px] font-extrabold text-royal">Day {day + 1} unlocked</span>
-            <Button variant="mint" className="h-auto w-auto rounded-[14px] border-4 px-[34px] py-3.5 text-[28px] leading-none" onClick={onNextDay}>
+            <Button
+              variant="mint"
+              data-primary=""
+              className="h-auto w-auto rounded-[14px] border-4 px-[34px] py-3.5 text-[28px] leading-none"
+              onClick={onNextDay}
+            >
               START DAY {day + 1}
             </Button>
           </>
