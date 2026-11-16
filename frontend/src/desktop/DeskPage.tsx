@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import type { DaySummary } from '@/api/game';
 import { useAuth } from '@/auth/AuthContext';
 import { BrowserApp } from '@/browser/BrowserApp';
 import { useBrowser } from '@/browser/useBrowser';
@@ -17,19 +19,34 @@ import { DesktopShell } from './DesktopShell';
  * The desk itself stays mounted across days, so each new `dayStarted` resets it in place.
  */
 export function DeskPage() {
+  const { user, logout } = useAuth();
   const flow = useDayFlow();
   const playing = flow.phase === 'playing';
   const clock = useDayClock(flow.rule, playing);
   useArrivals({ attemptId: flow.attemptId, rule: flow.rule, activeMs: clock.activeMs, running: playing });
-  const { user } = useAuth();
   const browser = useBrowser();
   const browserOpen = browser.state.status !== 'closed';
   const incidentId = useOpenIncident();
   useLeaderboardStream();
 
-  const showStart = flow.phase === 'idle' || flow.phase === 'starting';
-  const showEnd = flow.phase === 'ended' && flow.day !== null;
-  const day = flow.day ?? 1;
+  // Starting a day clears the flow's day and summary. A start from the report (replay, next day) keeps
+  // that report on screen until the new day begins, instead of flashing the whole office in between.
+  const [report, setReport] = useState<{ day: number; summary: DaySummary | null; attemptId: string | null } | null>(null);
+  const startingFromReport = flow.phase === 'starting' && report !== null;
+
+  const showStart = flow.phase === 'idle' || (flow.phase === 'starting' && report === null);
+  const showEnd = (flow.phase === 'ended' && flow.day !== null) || startingFromReport;
+  const day = startingFromReport ? report.day : (flow.day ?? 1);
+  const summary = startingFromReport ? report.summary : flow.summary;
+
+  const startFromOffice = (picked: number) => {
+    setReport(null);
+    void flow.start(picked);
+  };
+  const startFromReport = (picked: number) => {
+    setReport({ day, summary: flow.summary, attemptId: flow.attemptId });
+    void flow.start(picked);
+  };
 
   return (
     <>
@@ -58,18 +75,21 @@ export function DeskPage() {
           playerId={user?.id ?? null}
           starting={flow.phase === 'starting'}
           error={flow.startError}
-          onStart={(picked) => void flow.start(picked)}
+          onStart={startFromOffice}
+          playerName={user?.displayName}
+          onClockOut={() => void logout()}
         />
       )}
       {showEnd && (
         <DayEndScreen
           day={day}
-          attemptId={flow.attemptId}
-          summary={flow.summary}
-          error={flow.finishError}
+          attemptId={startingFromReport ? report.attemptId : flow.attemptId}
+          summary={summary}
+          error={startingFromReport ? null : flow.finishError}
+          starting={startingFromReport}
           onRetryFinish={flow.retryFinish}
-          onReplay={() => void flow.start(day)}
-          onNextDay={() => void flow.start(day + 1)}
+          onReplay={() => startFromReport(day)}
+          onNextDay={() => startFromReport(day + 1)}
           onBack={flow.backToOffice}
         />
       )}

@@ -19,6 +19,8 @@ export interface DayEndScreenProps {
   attemptId?: string | null;
   summary: DaySummary | null;
   error: string | null;
+  /** The next day (or a replay) is being started from this screen: every button waits. */
+  starting?: boolean;
   onRetryFinish(): void;
   onReplay(): void;
   onNextDay(): void;
@@ -66,7 +68,17 @@ function Stamp({ passed }: { passed: boolean }) {
 }
 
 /** The day report: passed or failed, the key numbers, and where to go next. */
-export function DayEndScreen({ day, attemptId, summary, error, onRetryFinish, onReplay, onNextDay, onBack }: DayEndScreenProps) {
+export function DayEndScreen({
+  day,
+  attemptId,
+  summary,
+  error,
+  starting = false,
+  onRetryFinish,
+  onReplay,
+  onNextDay,
+  onBack,
+}: DayEndScreenProps) {
   const headingId = useId();
   const card = useRef<HTMLDivElement>(null);
   const view = summary ? 'done' : error ? 'error' : 'loading';
@@ -78,7 +90,7 @@ export function DayEndScreen({ day, attemptId, summary, error, onRetryFinish, on
       card.current?.querySelector<HTMLElement>('[data-primary]:not([disabled])') ??
       card.current?.querySelector<HTMLElement>('button:not([disabled])');
     (target ?? card.current)?.focus();
-  }, [view]);
+  }, [view, starting]);
 
   if (!summary) {
     return (
@@ -152,13 +164,14 @@ export function DayEndScreen({ day, attemptId, summary, error, onRetryFinish, on
       {attemptId && <DayReport attemptId={attemptId} />}
 
       <div className="flex flex-wrap items-center gap-3.5">
-        <Button variant="neutral" className="h-auto w-auto rounded-[14px] px-5 py-3 text-[18px] leading-none shadow-[3px_3px_0_0_var(--ink)]" onClick={onBack}>
+        <Button variant="neutral" className="h-auto w-auto rounded-[14px] px-5 py-3 text-[18px] leading-none shadow-[3px_3px_0_0_var(--ink)]" disabled={starting} onClick={onBack}>
           BACK TO OFFICE
         </Button>
         <Button
           variant="neutral"
           data-primary={hasNext ? undefined : ''}
           className="h-auto w-auto rounded-[14px] px-5 py-3 text-[18px] leading-none shadow-[3px_3px_0_0_var(--ink)]"
+          disabled={starting}
           onClick={onReplay}
         >
           {passed ? 'REPLAY' : 'RETRY'} DAY {day}
@@ -171,6 +184,7 @@ export function DayEndScreen({ day, attemptId, summary, error, onRetryFinish, on
               variant="mint"
               data-primary=""
               className="h-auto w-auto rounded-[14px] border-4 px-[34px] py-3.5 text-[28px] leading-none"
+              disabled={starting}
               onClick={onNextDay}
             >
               START DAY {day + 1}
@@ -178,6 +192,11 @@ export function DayEndScreen({ day, attemptId, summary, error, onRetryFinish, on
           </>
         )}
       </div>
+      {starting && (
+        <p role="status" className="text-[16px] font-bold text-ink">
+          Opening the inbox…
+        </p>
+      )}
     </DayDialog>
   );
 }
