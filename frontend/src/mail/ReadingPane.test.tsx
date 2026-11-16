@@ -26,13 +26,15 @@ describe('ReadingPane', () => {
   it('shows the subject, sender and letter for the selected email', () => {
     render(<ReadingPane row={row} />);
     expect(screen.getByRole('heading', { name: 'Unusual sign-in detected' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'PayFlow Security' })).toBeTruthy();
+    expect(screen.getByText('PayFlow Security')).toBeTruthy();
+    expect(screen.getByText('to me · Today 09:14')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'click to show address' })).toBeTruthy();
     expect(screen.getByText('We noticed a sign-in from a new device.')).toBeTruthy();
   });
 
-  it('shows the "Your call:" row with SAFE and REPORT PHISH', () => {
+  it('shows the "Your call, officer" bar with SAFE and REPORT PHISH', () => {
     render(<ReadingPane row={row} />);
-    expect(screen.getByText('Your call:')).toBeTruthy();
+    expect(screen.getByText('YOUR CALL, OFFICER')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'SAFE' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'REPORT PHISH' })).toBeTruthy();
   });

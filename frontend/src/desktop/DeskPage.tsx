@@ -35,11 +35,14 @@ export function DeskPage() {
     <>
       {/* Behind an overlay the desk takes no focus, clicks or keys. */}
       <div inert={showStart || showEnd || incidentId !== null} className="contents">
-        <DesktopShell secondsLeft={flow.rule ? clock.secondsLeft : undefined}>
+        <DesktopShell secondsLeft={flow.rule ? clock.secondsLeft : undefined} browserOpen={browserOpen}>
           {/* The browser takes the Inbox's place; the Inbox stays mounted underneath so it keeps its rows. */}
           <div hidden={browserOpen} className={browserOpen ? undefined : 'contents'}>
             {/* While `ending`, the last feedback card is still open and Esc must be able to close it. */}
-            <MailApp shortcutsEnabled={(playing || flow.phase === 'ending') && !browserOpen && incidentId === null} />
+            <MailApp
+              shortcutsEnabled={(playing || flow.phase === 'ending') && !browserOpen && incidentId === null}
+              schedule={flow.rule ? { ...flow.rule, activeMs: clock.activeMs } : null}
+            />
           </div>
           {browser.state.status !== 'closed' && (
             <BrowserApp state={browser.state} playerEmail={user?.email ?? 'you@ravenmoor.com'} onClose={browser.close} />

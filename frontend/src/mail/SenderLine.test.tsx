@@ -23,19 +23,19 @@ describe('SenderLine', () => {
   it('hides the address until the name is clicked', () => {
     render(<SenderLine {...props} />);
     expect(screen.queryByText(/alerts@payflow-verify\.net/)).toBeNull();
-    expect(screen.getByRole('button', { name: 'PayFlow Security' }).getAttribute('aria-expanded')).toBe('false');
+    expect(screen.getByRole('button', { name: 'click to show address' }).getAttribute('aria-expanded')).toBe('false');
   });
 
   it('click reveals the address', () => {
     render(<SenderLine {...props} />);
-    fireEvent.click(screen.getByRole('button', { name: 'PayFlow Security' }));
+    fireEvent.click(screen.getByRole('button', { name: 'click to show address' }));
     expect(screen.getByText('<alerts@payflow-verify.net>')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'PayFlow Security' }).getAttribute('aria-expanded')).toBe('true');
+    expect(screen.getByRole('button', { name: 'address shown' }).getAttribute('aria-expanded')).toBe('true');
   });
 
   it('emits senderInspected once, however many clicks', () => {
     render(<SenderLine {...props} />);
-    const button = screen.getByRole('button', { name: 'PayFlow Security' });
+    const button = screen.getByRole('button', { name: 'click to show address' });
     fireEvent.click(button);
     fireEvent.click(button);
     expect(inspected).toEqual([{ scenarioId: 's1' }]);
@@ -43,7 +43,7 @@ describe('SenderLine', () => {
 
   it('a different email starts hidden again', () => {
     const { rerender } = render(<SenderLine {...props} />);
-    fireEvent.click(screen.getByRole('button', { name: 'PayFlow Security' }));
+    fireEvent.click(screen.getByRole('button', { name: 'click to show address' }));
     rerender(<SenderLine scenarioId="s2" name="CloudBox" address="share@cloudbox.example" />);
     expect(screen.queryByText(/share@cloudbox\.example/)).toBeNull();
   });
