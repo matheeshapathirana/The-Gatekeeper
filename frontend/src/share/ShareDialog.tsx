@@ -27,7 +27,10 @@ export function ShareDialog({ card, blob, onClose }: ShareDialogProps) {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key !== 'Escape') return;
+      // Esc closes only this dialog, not a panel it was opened from.
+      e.stopPropagation();
+      onClose();
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
