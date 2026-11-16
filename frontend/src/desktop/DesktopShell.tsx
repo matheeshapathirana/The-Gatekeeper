@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import { Achievements } from './Achievements';
 import { DAY_TOPICS } from './DayStartScreen';
 import { Dock } from './Dock';
 import { Hud } from './Hud';
@@ -16,12 +17,12 @@ export interface DesktopShellProps {
   children?: ReactNode;
 }
 
-type Panel = 'rulebook' | 'leaderboard' | null;
+type Panel = 'rulebook' | 'leaderboard' | 'achievements' | null;
 
 /** HUD on top, app windows on the striped wall, then the hint bar and the dock. */
 export function DesktopShell({ secondsLeft, browserOpen = false, children }: DesktopShellProps) {
   const hud = useHudState();
-  // One side panel at a time: opening one closes the other.
+  // One side panel at a time: opening one closes the others.
   const [panel, setPanel] = useState<Panel>(null);
   const toggle = (next: Exclude<Panel, null>) => setPanel((open) => (open === next ? null : next));
 
@@ -40,11 +41,9 @@ export function DesktopShell({ secondsLeft, browserOpen = false, children }: Des
         <div className="flex min-h-0 min-w-0 flex-1 gap-6">{children}</div>
         {panel !== null && (
           <aside className="flex w-full max-w-[460px] shrink-0 flex-col">
-            {panel === 'rulebook' ? (
-              <Rulebook onClose={() => setPanel(null)} />
-            ) : (
-              <Leaderboard onClose={() => setPanel(null)} />
-            )}
+            {panel === 'rulebook' && <Rulebook onClose={() => setPanel(null)} />}
+            {panel === 'leaderboard' && <Leaderboard onClose={() => setPanel(null)} />}
+            {panel === 'achievements' && <Achievements onClose={() => setPanel(null)} />}
           </aside>
         )}
       </main>
