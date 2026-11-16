@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fetchLeaderboard, fetchProgress, type Leaderboard, type Progress } from '@/api/game';
+import { fetchAchievements, fetchLeaderboard, fetchProgress, type Leaderboard, type Progress } from '@/api/game';
 import { DayStartScreen } from './DayStartScreen';
 import { hasSeenHowToPlay, markHowToPlaySeen } from './howToPlaySeen';
 import { boardRows } from './office/LeaderboardBoard';
@@ -9,6 +9,7 @@ vi.mock('@/api/game');
 
 const progressMock = vi.mocked(fetchProgress);
 const boardMock = vi.mocked(fetchLeaderboard);
+const achievementsMock = vi.mocked(fetchAchievements);
 
 function makeProgress(change: Partial<Progress> = {}): Progress {
   const unlockedDay = change.unlockedDay ?? 2;
@@ -41,6 +42,8 @@ beforeEach(() => {
   markHowToPlaySeen(7);
   progressMock.mockReset();
   progressMock.mockResolvedValue(makeProgress());
+  achievementsMock.mockReset();
+  achievementsMock.mockResolvedValue({ achievements: [], rank: null, leaderboardScore: 0, displayName: 'Ann Lee' });
   boardMock.mockReset();
   boardMock.mockResolvedValue({ entries: [entry(1), entry(2, true)], you: null });
 });
@@ -283,6 +286,21 @@ describe('DayStartScreen', () => {
 
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(screen.queryByRole('dialog', { name: 'Rulebook' })).toBeNull();
+    expect(document.activeElement).toBe(open);
+  });
+
+  it('opens the Achievements window from the office and closes it with Esc, giving focus back', async () => {
+    await renderOffice();
+
+    const open = screen.getByRole('button', { name: 'Achievements' });
+    open.focus();
+    fireEvent.click(open);
+    expect(screen.getByRole('dialog', { name: 'Achievements' })).toBeTruthy();
+    expect(achievementsMock).toHaveBeenCalledOnce();
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Close Achievements' }));
+
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.queryByRole('dialog', { name: 'Achievements' })).toBeNull();
     expect(document.activeElement).toBe(open);
   });
 });
