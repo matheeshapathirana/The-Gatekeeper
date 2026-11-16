@@ -1,7 +1,7 @@
 {
   "name": "@gatekeeper/backend",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0",
   "description": "The Gatekeeper REST API: Express 5 + Prisma + PostgreSQL.",
   "type": "module",
   "scripts": {
