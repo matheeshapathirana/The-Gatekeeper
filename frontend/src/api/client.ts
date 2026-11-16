@@ -1,4 +1,3 @@
-// The API answers errors as { error: { code, message, details? } } (see the REST reference in docs/03 §8).
 export class ApiError extends Error {
   status: number;
   code: string;

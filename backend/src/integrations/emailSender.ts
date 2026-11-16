@@ -5,7 +5,6 @@ export interface EmailSender {
   sendOtp(to: string, code: string): Promise<void>;
 }
 
-// For local work and CI: the code goes to the server log instead of an inbox.
 export function createConsoleEmailSender(log: (line: string) => void = console.log): EmailSender {
   return {
     async sendOtp(to, code) {
@@ -14,14 +13,12 @@ export function createConsoleEmailSender(log: (line: string) => void = console.l
   };
 }
 
-// The slice of the Resend SDK we use, so tests can pass a stand-in.
 export interface ResendClient {
   emails: { send(args: object): Promise<{ error?: { message: string } | null }> };
 }
 
 const MINUTES = OTP_TTL_MS / 60_000;
 
-// The message practises what the game teaches: our own sender, no links, a clear warning.
 function otpText(code: string): string {
   return [
     `Your Gatekeeper sign-in code is ${code}.`,
