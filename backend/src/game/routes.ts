@@ -10,6 +10,7 @@ import { leaderboardFor } from './leaderboard.js';
 import { expireIfDue, SOLVED_CLOCK_BONUS_SECONDS, triggerIncident } from './incidents.js';
 import { createRansomwareRouter } from './ransomwareRoutes.js';
 import { progressFor } from './progress.js';
+import { dayReport } from './report.js';
 import { pickScenarios, toPublicScenario } from './publicScenario.js';
 import { finishAttemptSchema, startAttemptSchema, verdictSchema } from './schemas.js';
 import { BREACH_LIMIT, judgeVerdict } from './scoring.js';
@@ -164,6 +165,12 @@ export function createGameRouter(deps: RouteDeps): Router {
       // Only an incident that is still open has a lock screen to show.
       ...(incident?.status === 'open' && { ransomwareIncidentId: incident.id }),
     });
+  });
+
+  router.get('/attempts/:id/report', async (req, res) => {
+    const { user, attempt } = await ownedAttempt(req);
+    if (attempt.status === 'playing') throw new AppError(409, 'ATTEMPT_NOT_OVER', 'The day is still being played.');
+    res.json(await dayReport(db, attempt, user));
   });
 
   router.post('/attempts/:id/finish', async (req, res) => {
