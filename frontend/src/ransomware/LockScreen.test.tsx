@@ -81,9 +81,10 @@ async function mount() {
   return view;
 }
 
-const digitInput = () => screen.getByRole('textbox', { name: /digit/i }) as HTMLInputElement;
-const submitButton = () => screen.getByRole('button', { name: /submit/i }) as HTMLButtonElement;
-const type = (value: string) => fireEvent.change(digitInput(), { target: { value } });
+const key = (digit: number | string) => screen.getByRole('button', { name: String(digit) }) as HTMLButtonElement;
+const submitButton = () => screen.getByRole('button', { name: /decrypt files/i }) as HTMLButtonElement;
+const pick = (digit: number | string) => fireEvent.click(key(digit));
+const form = () => submitButton().closest('form')!;
 
 describe('LockScreen', () => {
   it('is a modal alertdialog named by its heading', async () => {
@@ -91,9 +92,9 @@ describe('LockScreen', () => {
 
     const dialog = screen.getByRole('alertdialog');
     expect(dialog.getAttribute('aria-modal')).toBe('true');
-    const heading = screen.getByRole('heading', { name: 'Your files have been encrypted.' });
+    const heading = screen.getByRole('heading', { name: 'Your files have been encrypted!' });
     expect(dialog.getAttribute('aria-labelledby')).toBe(heading.id);
-    expect(screen.getByText('Recover the decryption key.')).toBeTruthy();
+    expect(screen.getByText(/Recover the decryption key/)).toBeTruthy();
   });
 
   it('shows the puzzle, the tries left and a countdown that drops each second', async () => {
@@ -116,50 +117,54 @@ describe('LockScreen', () => {
     expect(timer.closest('[aria-live="polite"], [aria-live="assertive"], [role="status"], [role="alert"]')).toBeNull();
   });
 
-  it('focuses the digit input when the puzzle appears', async () => {
+  it('focuses the first key when the puzzle appears', async () => {
     await mount();
-    expect(document.activeElement).toBe(digitInput());
+    expect(document.activeElement).toBe(key(0));
   });
 
-  it('takes a single digit only, and enables Submit once one is typed', async () => {
+  it('offers the digits 0 to 9, and enables DECRYPT FILES once one is picked', async () => {
     await mount();
-    const input = digitInput();
-    expect(input.getAttribute('inputmode')).toBe('numeric');
-    expect(input.maxLength).toBe(1);
+    for (let digit = 0; digit <= 9; digit += 1) expect(key(digit).getAttribute('aria-pressed')).toBe('false');
     expect(submitButton().disabled).toBe(true);
 
-    type('a');
-    expect(input.value).toBe('');
-    expect(submitButton().disabled).toBe(true);
-
-    type('5');
-    expect(input.value).toBe('5');
+    pick(5);
+    expect(key(5).getAttribute('aria-pressed')).toBe('true');
     expect(submitButton().disabled).toBe(false);
+
+    pick(6);
+    expect(key(5).getAttribute('aria-pressed')).toBe('false');
+    expect(key(6).getAttribute('aria-pressed')).toBe('true');
   });
 
-  it('a typed 0 submits 0', async () => {
+  it('typing a digit picks that key and moves focus to it', async () => {
+    await mount();
+    fireEvent.keyDown(key(0), { key: '4' });
+    expect(key(4).getAttribute('aria-pressed')).toBe('true');
+    expect(document.activeElement).toBe(key(4));
+  });
+
+  it('a picked 0 submits 0', async () => {
     answerMock.mockReturnValue(new Promise(() => {}));
     await mount();
 
-    type('0');
+    pick(0);
     fireEvent.click(submitButton());
 
     expect(answerMock).toHaveBeenCalledExactlyOnceWith('i1', 0);
   });
 
-  it('Enter submits the digit', async () => {
+  it('Enter on a key submits that digit', async () => {
     answerMock.mockReturnValue(new Promise(() => {}));
     await mount();
 
-    type('8');
-    fireEvent.submit(digitInput().form!);
+    fireEvent.keyDown(key(8), { key: 'Enter' });
 
     expect(answerMock).toHaveBeenCalledExactlyOnceWith('i1', 8);
   });
 
-  it('Enter with nothing typed sends nothing', async () => {
+  it('submitting with nothing picked sends nothing', async () => {
     await mount();
-    fireEvent.submit(digitInput().form!);
+    fireEvent.submit(form());
     expect(answerMock).not.toHaveBeenCalled();
   });
 
@@ -167,7 +172,7 @@ describe('LockScreen', () => {
     answerMock.mockResolvedValue(reply({ correct: true, status: 'solved', triesLeft: 3, breach: 30 }));
     await mount();
 
-    type('7');
+    pick(7);
     fireEvent.click(submitButton());
     await flush();
 
@@ -177,12 +182,12 @@ describe('LockScreen', () => {
     ]);
   });
 
-  it('a wrong answer announces the tries left, shows a fresh puzzle, and clears and refocuses the input', async () => {
+  it('a wrong answer announces the tries left, shows a fresh puzzle, and clears the pick and refocuses the keypad', async () => {
     answerMock.mockResolvedValue(reply({ triesLeft: 2 }));
     await mount();
     puzzleMock.mockResolvedValue(openPuzzle({ image: 'data:image/png;base64,second', triesLeft: 2 }));
 
-    type('3');
+    pick(3);
     fireEvent.click(submitButton());
     await flush();
 
@@ -190,8 +195,8 @@ describe('LockScreen', () => {
     expect(screen.getByText('2 tries left')).toBeTruthy();
     expect(screen.getByRole('alert').textContent).toMatch(/didn't work/i);
     expect(screen.getByRole('img', { name: 'Encrypted key fragment' }).getAttribute('src')).toBe('data:image/png;base64,second');
-    expect(digitInput().value).toBe('');
-    expect(document.activeElement).toBe(digitInput());
+    expect(key(3).getAttribute('aria-pressed')).toBe('false');
+    expect(document.activeElement).toBe(key(0));
     expect(screen.getByRole('status').textContent).toContain('2 tries left');
   });
 
@@ -205,7 +210,7 @@ describe('LockScreen', () => {
     answerMock.mockResolvedValue(reply({ triesLeft: 0, status: 'failed' }));
     await mount();
 
-    type('3');
+    pick(3);
     fireEvent.click(submitButton());
     await flush();
 
@@ -260,19 +265,19 @@ describe('LockScreen', () => {
     expect(puzzleMock).toHaveBeenCalledTimes(2);
     expect(screen.queryByRole('alert')).toBeNull();
     expect(screen.getByRole('img', { name: 'Encrypted key fragment' })).toBeTruthy();
-    expect(document.activeElement).toBe(digitInput());
+    expect(document.activeElement).toBe(key(0));
   });
 
-  it('a network error on the answer shows the message and keeps the typed digit', async () => {
+  it('a network error on the answer shows the message and keeps the picked digit', async () => {
     answerMock.mockRejectedValueOnce(networkError());
     await mount();
 
-    type('4');
+    pick(4);
     fireEvent.click(submitButton());
     await flush();
 
     expect(screen.getByRole('alert').textContent).toBe("Couldn't reach the server. Try again.");
-    expect(digitInput().value).toBe('4');
+    expect(key(4).getAttribute('aria-pressed')).toBe('true');
     expect(submitButton().disabled).toBe(false);
     expect(log).toEqual([]);
   });
@@ -288,7 +293,7 @@ describe('LockScreen', () => {
     answerMock.mockReturnValue(new Promise((resolve) => (answer = resolve)));
     const { unmount } = await mount();
 
-    type('7');
+    pick(7);
     fireEvent.click(submitButton());
     unmount();
     answer(reply({ correct: true, status: 'solved', triesLeft: 3, breach: 30 }));

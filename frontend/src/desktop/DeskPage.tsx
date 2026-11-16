@@ -55,6 +55,7 @@ export function DeskPage() {
 
       {showStart && (
         <DayStartScreen
+          playerId={user?.id ?? null}
           starting={flow.phase === 'starting'}
           error={flow.startError}
           onStart={(picked) => void flow.start(picked)}
