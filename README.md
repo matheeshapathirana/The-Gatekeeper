@@ -31,6 +31,8 @@ The week has five shifts, each with its own theme. Days unlock in order: pass on
 
 A right call scores points (faster is worth more). A wrong call costs points or fills the **Breach** meter; at 100% Ravenmoor is breached and the day fails. Keyboard players can use **J / K** to move through the inbox, **S** for Safe, **R** for Report and **Esc** to close a card. The full rules are in [docs/02-gameplay.md](docs/02-gameplay.md).
 
+Six **achievements** (First Shift, Zero Breach, Perfect Shift, Ransomware Survivor, Gatekeeper, Untouchable) are earned from play and listed in the **Achievements** app on the dock. Each unlocked achievement, and your leaderboard rank, can be shared as a 1080×1080 image card through the phone or browser share sheet, or downloaded with links to X, LinkedIn and Facebook.
+
 ## Screenshots
 
 ### Sign in with a password and an emailed code

@@ -1,7 +1,12 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { DaySummary } from '@/api/game';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Achievement, AchievementsResponse, DaySummary } from '@/api/game';
 import { DayEndScreen } from './DayEndScreen';
+
+const share = vi.fn();
+vi.mock('@/share/useShare', () => ({
+  useShare: () => ({ share, busy: false, dialog: null }),
+}));
 
 const passed: DaySummary = {
   status: 'passed',
@@ -15,7 +20,11 @@ const passed: DaySummary = {
 };
 const breached: DaySummary = { ...passed, status: 'failed', failReason: 'breach', breach: 100 };
 
-afterEach(cleanup);
+beforeEach(() => share.mockReset());
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 type EndProps = Parameters<typeof DayEndScreen>[0];
 
@@ -130,5 +139,105 @@ describe('DayEndScreen', () => {
   it('focuses the replay button when there is no next day to start', () => {
     renderEnd({ summary: breached });
     expect(document.activeElement).toBe(button('RETRY DAY 3'));
+  });
+});
+
+describe('DayEndScreen achievements', () => {
+  const earned = (id: Achievement['id'], title: string, firstAttemptId: string): Achievement => ({
+    id,
+    title,
+    description: '',
+    earned: true,
+    days: [3],
+    earnedAt: '2026-11-16T10:00:00.000Z',
+    firstAttemptId,
+  });
+  const zeroBreach = earned('zero_breach', 'Zero Breach', 'a1');
+  const firstShift = earned('first_shift', 'First Shift', 'a0');
+  const response: AchievementsResponse = {
+    achievements: [firstShift, zeroBreach],
+    rank: 4,
+    leaderboardScore: 12340,
+    displayName: 'Ann Lee',
+  };
+
+  let fetchMock: ReturnType<typeof vi.fn>;
+
+  // The achievements request gets `result`; the report request (DayReport) never answers.
+  function stubFetch(result: () => Response | Promise<Response>) {
+    fetchMock = vi.fn((url: string) => (url.includes('/achievements') ? result() : new Promise<Response>(() => {})));
+    vi.stubGlobal('fetch', fetchMock);
+  }
+  const achievementCalls = () => fetchMock.mock.calls.filter(([url]) => String(url).includes('/achievements'));
+
+  it('shows Achievement unlocked for achievements first earned by this attempt', async () => {
+    stubFetch(() => new Response(JSON.stringify(response)));
+    renderEnd({ attemptId: 'a1' });
+
+    expect(await screen.findByText('Achievement unlocked! Zero Breach')).toBeTruthy();
+    expect(screen.queryByText(/First Shift/)).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Share Zero Breach' }));
+    expect(share).toHaveBeenCalledWith({
+      kind: 'achievement',
+      achievement: zeroBreach,
+      rank: 4,
+      score: 12340,
+      displayName: 'Ann Lee',
+    });
+  });
+
+  it('lists one line per achievement unlocked by the attempt', async () => {
+    const both = { ...response, achievements: [{ ...firstShift, firstAttemptId: 'a1' }, zeroBreach] };
+    stubFetch(() => new Response(JSON.stringify(both)));
+    renderEnd({ attemptId: 'a1' });
+
+    expect(await screen.findByText('Achievement unlocked! First Shift')).toBeTruthy();
+    expect(screen.getByText('Achievement unlocked! Zero Breach')).toBeTruthy();
+  });
+
+  it('shows no banner on a replay that earned nothing new', async () => {
+    stubFetch(() => new Response(JSON.stringify({ ...response, achievements: [firstShift, { ...zeroBreach, firstAttemptId: 'a0' }] })));
+    renderEnd({ attemptId: 'a1' });
+
+    await vi.waitFor(() => expect(achievementCalls()).toHaveLength(1));
+    await Promise.resolve();
+    expect(screen.queryByText(/Achievement unlocked/)).toBeNull();
+  });
+
+  it('shows no banner and sends no request on a failed day', () => {
+    stubFetch(() => new Response(JSON.stringify(response)));
+    renderEnd({ attemptId: 'a1', summary: breached });
+
+    expect(achievementCalls()).toHaveLength(0);
+    expect(screen.queryByText(/Achievement unlocked/)).toBeNull();
+  });
+
+  it('sends no request without an attempt id', () => {
+    stubFetch(() => new Response(JSON.stringify(response)));
+    renderEnd();
+
+    expect(achievementCalls()).toHaveLength(0);
+  });
+
+  it('hides the banner silently when the fetch fails', async () => {
+    stubFetch(() => new Response(JSON.stringify({ error: { code: 'X', message: 'Boom.' } }), { status: 500 }));
+    renderEnd({ attemptId: 'a1' });
+
+    await vi.waitFor(() => expect(achievementCalls()).toHaveLength(1));
+    await Promise.resolve();
+    expect(screen.queryByText(/Achievement unlocked/)).toBeNull();
+    expect(screen.queryByText('Boom.')).toBeNull();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('disables Share while the next day starts', async () => {
+    stubFetch(() => new Response(JSON.stringify(response)));
+    const { rerender, props } = renderEnd({ attemptId: 'a1' });
+    await screen.findByText('Achievement unlocked! Zero Breach');
+
+    rerender(<DayEndScreen {...props} starting />);
+
+    expect((screen.getByRole('button', { name: 'Share Zero Breach' }) as HTMLButtonElement).disabled).toBe(true);
   });
 });

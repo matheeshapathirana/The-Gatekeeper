@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { useGameEvent } from '@/events/useGameEvent';
 import type { LeaderboardEntry } from '@/events/types';
 import { cn } from '@/lib/utils';
+import { useShare } from '@/share/useShare';
 import { AppWindow } from './AppWindow';
 
 function Row({ entry }: { entry: LeaderboardEntry }) {
@@ -27,6 +28,7 @@ export function Leaderboard({ onClose }: { onClose: () => void }) {
   const [error, setError] = useState<string | null>(null);
   // Once a live update has arrived, a slower fetch must not put older entries back.
   const liveSeen = useRef(false);
+  const { share, busy, dialog } = useShare();
 
   const load = useCallback((signal: { cancelled: boolean }) => {
     setError(null);
@@ -61,6 +63,8 @@ export function Leaderboard({ onClose }: { onClose: () => void }) {
 
   // Your row under the table, only while the top 10 does not already show you.
   const showYou = you !== null && !(entries ?? []).some((e) => e.you);
+  // The viewer's own row, wherever it is shown; null until they have passed a day.
+  const mine = (entries ?? []).find((e) => e.you) ?? you;
 
   return (
     <AppWindow title="Leaderboard" onClose={onClose}>
@@ -98,7 +102,20 @@ export function Leaderboard({ onClose }: { onClose: () => void }) {
             )}
           </table>
         )}
+        {entries !== null && (
+          <Button
+            size="sm"
+            className="mt-4"
+            disabled={busy || mine === null}
+            onClick={() =>
+              mine && void share({ kind: 'rank', rank: mine.rank, score: mine.score, displayName: mine.displayName })
+            }
+          >
+            Share my rank
+          </Button>
+        )}
       </div>
+      {dialog}
     </AppWindow>
   );
 }

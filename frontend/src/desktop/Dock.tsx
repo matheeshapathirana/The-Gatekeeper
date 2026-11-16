@@ -6,14 +6,14 @@ export interface DockProps {
   unread: number;
   /** The Browser is open: it is reached from a link in an email, never from the dock. */
   browserOpen: boolean;
-  panel: 'rulebook' | 'leaderboard' | null;
-  onToggle: (panel: 'rulebook' | 'leaderboard') => void;
+  panel: 'rulebook' | 'leaderboard' | 'achievements' | null;
+  onToggle: (panel: 'rulebook' | 'leaderboard' | 'achievements') => void;
 }
 
 const label = 'text-[11px] font-extrabold leading-none';
 const tile = 'relative size-11 shrink-0 rounded-xl border-3 border-ink';
 
-/** The app dock: Email and Browser show what is open; Rulebook and Leaderboard open the side panel. */
+/** The app dock: Email and Browser show what is open; Rulebook, Leaderboard and Achievements open the side panel. */
 export function Dock({ unread, browserOpen, panel, onToggle }: DockProps) {
   return (
     <nav
@@ -67,6 +67,20 @@ export function Dock({ unread, browserOpen, panel, onToggle }: DockProps) {
           <span className="h-4 w-2 rounded-[2px] border-2 border-ink bg-white" />
         </span>
         <span className={cn(label, panel === 'leaderboard' ? 'text-ink' : 'text-muted')}>Leaderboard</span>
+      </button>
+
+      <button
+        type="button"
+        aria-pressed={panel === 'achievements'}
+        onClick={() => onToggle('achievements')}
+        className="flex flex-col items-center gap-1 rounded-lg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-royal"
+      >
+        <span aria-hidden="true" className={cn(tile, 'bg-royal')}>
+          <span className="absolute left-3 top-1.5 h-[18px] w-4 rounded-b-[8px] border-[2.5px] border-ink bg-sun" />
+          <span className="absolute left-[19px] top-[24px] h-2 w-[2.5px] bg-ink" />
+          <span className="absolute left-[13px] top-8 h-[3px] w-[16px] rounded-[1px] border-2 border-ink bg-sun" />
+        </span>
+        <span className={cn(label, panel === 'achievements' ? 'text-ink' : 'text-muted')}>Achievements</span>
       </button>
     </nav>
   );

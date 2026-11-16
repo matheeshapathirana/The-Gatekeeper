@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { fetchLeaderboard, fetchProgress, type Leaderboard, type Progress } from '@/api/game';
 import { DeskMug } from '@/components/office/OfficeProps';
 import { Button } from '@/components/ui/button';
@@ -10,6 +10,7 @@ import { ShiftCalendar } from './office/ShiftCalendar';
 import { coachStanding } from './office/topics';
 import { HowToPlay } from './HowToPlay';
 import { hasSeenHowToPlay, markHowToPlaySeen } from './howToPlaySeen';
+import { Achievements } from './Achievements';
 import { Rulebook } from './Rulebook';
 
 export const DAY_TOPICS = ['Obvious scams', 'Lookalike links', 'Fake login pages', 'Attachments', 'Everything mixed'];
@@ -33,7 +34,8 @@ export interface DayStartScreenProps {
   onClockOut?: () => void;
 }
 
-function RulebookOverlay({ onClose }: { onClose(): void }) {
+/** A side-panel app (Rulebook, Achievements) shown over the office; Esc or a click outside closes it. */
+function PanelOverlay({ label, onClose, children }: { label: string; onClose(): void; children: ReactNode }) {
   const panel = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -53,14 +55,14 @@ function RulebookOverlay({ onClose }: { onClose(): void }) {
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Rulebook"
+      aria-label={label}
       className="fixed inset-0 z-[60] flex items-center justify-center bg-ink/60 p-4"
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
     >
       <div ref={panel} className="flex max-h-[calc(100dvh-2rem)] w-full max-w-[640px] flex-col">
-        <Rulebook onClose={onClose} />
+        {children}
       </div>
     </div>
   );
@@ -78,10 +80,12 @@ export function DayStartScreen({ playerId, starting, error, onStart, playerName,
   const [board, setBoard] = useState<Leaderboard | null>(null);
   const [boardFailed, setBoardFailed] = useState(false);
   const [rulebookOpen, setRulebookOpen] = useState(false);
+  const [achievementsOpen, setAchievementsOpen] = useState(false);
   const [howToOpen, setHowToOpen] = useState(false);
   const startButton = useRef<HTMLButtonElement>(null);
   const screen = useRef<HTMLDivElement>(null);
   const closeRulebook = useCallback(() => setRulebookOpen(false), []);
+  const closeAchievements = useCallback(() => setAchievementsOpen(false), []);
   const closeHowTo = () => {
     markHowToPlaySeen(playerId);
     setHowToOpen(false);
@@ -163,7 +167,7 @@ export function DayStartScreen({ playerId, starting, error, onStart, playerName,
           'repeating-linear-gradient(to right, var(--wall-stripe) 0px, var(--wall-stripe) 60px, transparent 60px, transparent 130px)',
       }}
     >
-      <div inert={rulebookOpen || howToOpen} className="relative flex min-h-full flex-col">
+      <div inert={rulebookOpen || achievementsOpen || howToOpen} className="relative flex min-h-full flex-col">
         {/* The desk the clipboard and mug stand on. */}
         <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-[150px] border-t-3 border-ink bg-desk" />
 
@@ -216,7 +220,7 @@ export function DayStartScreen({ playerId, starting, error, onStart, playerName,
             />
 
             <div className="flex flex-col gap-3">
-              <div className="flex flex-col gap-4 sm:flex-row sm:items-stretch">
+              <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-stretch">
                 <Button
                   ref={startButton}
                   variant="mint"
@@ -232,12 +236,18 @@ export function DayStartScreen({ playerId, starting, error, onStart, playerName,
                       : nextRule && `${formatClock(nextRule.clockSeconds)} shift · ${nextRule.emailCount} emails`}
                   </span>
                 </Button>
-                <Button variant="neutral" onClick={() => setRulebookOpen(true)} className="sm:w-auto sm:px-8">
-                  Rulebook
-                </Button>
-                <Button variant="neutral" onClick={() => setHowToOpen(true)} className="sm:w-auto sm:px-8">
-                  How to play
-                </Button>
+                {/* Their own group, so the row wraps below START instead of running into the leaderboard. */}
+                <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap">
+                  <Button variant="neutral" onClick={() => setRulebookOpen(true)} className="sm:w-auto sm:px-8">
+                    Rulebook
+                  </Button>
+                  <Button variant="neutral" onClick={() => setAchievementsOpen(true)} className="sm:w-auto sm:px-8">
+                    Achievements
+                  </Button>
+                  <Button variant="neutral" onClick={() => setHowToOpen(true)} className="sm:w-auto sm:px-8">
+                    How to play
+                  </Button>
+                </div>
               </div>
 
               {progressFailed && <p className="text-[15px] font-bold text-alarm-ink">Couldn't load your progress</p>}
@@ -268,7 +278,16 @@ export function DayStartScreen({ playerId, starting, error, onStart, playerName,
         </div>
       </div>
 
-      {rulebookOpen && <RulebookOverlay onClose={closeRulebook} />}
+      {rulebookOpen && (
+        <PanelOverlay label="Rulebook" onClose={closeRulebook}>
+          <Rulebook onClose={closeRulebook} />
+        </PanelOverlay>
+      )}
+      {achievementsOpen && (
+        <PanelOverlay label="Achievements" onClose={closeAchievements}>
+          <Achievements onClose={closeAchievements} />
+        </PanelOverlay>
+      )}
       {howToOpen && <HowToPlay onClose={closeHowTo} />}
     </div>
   );
