@@ -22,6 +22,10 @@
   --sun: #ffd23f;
   --royal: #3d5afe;
   --mint: #2ecc71;
+  /* Text and stamp outlines in mint's hue that stay readable on white (5.4:1). */
+  --mint-ink: #157a3c;
+  /* The cork board and its wooden frame on the office dashboard. */
+  --cork: #c99a64;
   --desk: #d9935b;
   --desk-dark: #b8743f;
   --sticky: #ffe66d;
@@ -52,6 +56,8 @@
   --color-sun: var(--sun);
   --color-royal: var(--royal);
   --color-mint: var(--mint);
+  --color-mint-ink: var(--mint-ink);
+  --color-cork: var(--cork);
   --color-desk: var(--desk);
   --color-desk-dark: var(--desk-dark);
   --color-sticky: var(--sticky);
