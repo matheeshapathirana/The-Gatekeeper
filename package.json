@@ -1,7 +1,7 @@
 {
   "name": "the-gatekeeper",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0",
   "description": "A desk-simulator game that teaches players to spot phishing emails and fake login pages.",
   "type": "module",
   "workspaces": [

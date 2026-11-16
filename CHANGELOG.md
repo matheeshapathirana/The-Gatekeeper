@@ -4,6 +4,8 @@ All notable changes to The Gatekeeper are recorded here. The format follows [Kee
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-11-16
+
 ### Added
 
 - **Office dashboard**: the start screen on `/desk` now follows the detailed Figma dashboard (`design/screens-detailed/04-dashboard.png`). It reads `GET /api/game/progress` and `GET /api/game/leaderboard`.
