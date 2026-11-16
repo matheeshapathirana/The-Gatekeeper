@@ -14,7 +14,6 @@ import { finishAttemptSchema, startAttemptSchema, verdictSchema } from './schema
 import { BREACH_LIMIT, judgeVerdict } from './scoring.js';
 import { attemptSummary } from './summary.js';
 
-// A client's clock and ours drift a little, so a day may be finished this long before its time is up.
 const CLOCK_TOLERANCE_MS = 2000;
 
 export function createGameRouter(deps: RouteDeps): Router {
@@ -24,7 +23,6 @@ export function createGameRouter(deps: RouteDeps): Router {
   router.use(createRequireAuth(deps));
   router.use(createRansomwareRouter(deps));
 
-  // The furthest day this player may start: the one after their highest passed day, never past day 5.
   router.get('/progress', async (req, res) => {
     const user = authedUser(req);
     const best = await db.dayAttempt.findFirst({
@@ -35,7 +33,6 @@ export function createGameRouter(deps: RouteDeps): Router {
     res.json({ unlockedDay: Math.min(5, (best?.day ?? 0) + 1) });
   });
 
-  // The top 10 with your row marked, and your own row when you rank below 10.
   router.get('/leaderboard', async (req, res) => {
     res.json(await leaderboardFor(db, authedUser(req).id));
   });
@@ -44,7 +41,7 @@ export function createGameRouter(deps: RouteDeps): Router {
     const user = authedUser(req);
     const { day } = parseBody(startAttemptSchema, req.body);
 
-    // Days unlock in order: day N needs a passed attempt on day N − 1.
+    // Days unlock in order
     if (day > 1) {
       const passed = await db.dayAttempt.findFirst({
         where: { userId: user.id, day: day - 1, status: 'passed' },
@@ -69,14 +66,14 @@ export function createGameRouter(deps: RouteDeps): Router {
       },
     });
 
-    res.status(201).json({ attemptId: attempt.id, day, ...rule });
+    const arrivalSeconds = deps.config.ARRIVAL_SECONDS ?? rule.arrivalSeconds;
+    res.status(201).json({ attemptId: attempt.id, day, ...rule, arrivalSeconds });
   });
 
   router.get('/attempts/:id/next', async (req, res) => {
     const { user, attempt } = await playingAttempt(req);
 
     // Claim the next unserved email. The servedAt guard means two quick calls never serve the
-    // same one: whoever loses the race simply tries the next position.
     for (;;) {
       const next = await db.attemptScenario.findFirst({
         where: { attemptId: attempt.id, servedAt: null },
@@ -118,11 +115,7 @@ export function createGameRouter(deps: RouteDeps): Router {
 
     const judgement = judgeVerdict(scenario, verdict, seconds);
 
-    // The verdict row, the attempt totals and any ransomware incident change together or not at all.
-    // None of these writes can fail on a conflict (the verdict and incident inserts skip duplicates), so the
-    // transaction only ever rolls back from an AppError thrown here.
     const { updated, triggered } = await db.$transaction(async (tx) => {
-      // The unique (attempt, scenario) index decides which of two racing verdicts counts.
       const { count } = await tx.verdict.createMany({
         data: { attemptId: attempt.id, scenarioId, verdict, seconds, ...judgement },
         skipDuplicates: true,
@@ -145,7 +138,6 @@ export function createGameRouter(deps: RouteDeps): Router {
             });
 
       // Trusting an email with a malicious file locks the screen, unless the breach just ended the day.
-      // Safe and Sign in both count as trusting it.
       const trusted = verdict === 'safe' || verdict === 'signed_in';
       const triggered =
         trusted && scenario.maliciousAttachment && updated.status === 'playing'
@@ -155,7 +147,6 @@ export function createGameRouter(deps: RouteDeps): Router {
     });
     const incident = triggered?.incident;
 
-    // Announced only now that the verdict is committed: the audit log and the topic stats react to these.
     await events.emit('verdict.recorded', {
       userId: user.id,
       attemptId: attempt.id,
@@ -184,14 +175,12 @@ export function createGameRouter(deps: RouteDeps): Router {
     const { user, attempt } = await ownedAttempt(req);
     const { reason } = parseBody(finishAttemptSchema, req.body);
 
-    // A day that has already ended just reports how it went, so a retried request is harmless.
     if (attempt.status !== 'playing') {
       res.json(await attemptSummary(db, attempt));
       return;
     }
 
-    // A day cannot end while a lock screen is up. An incident whose deadline has passed fails the day instead;
-    // one solved by a racing answer no longer blocks, and the normal checks below decide.
+    // A day cannot end while a lock screen is up.
     const open = await db.ransomwareIncident.findMany({ where: { attemptId: attempt.id, status: 'open' } });
     if (open.length > 0) {
       const incidents = [];
@@ -219,7 +208,6 @@ export function createGameRouter(deps: RouteDeps): Router {
       }
     }
 
-    // Only one of two simultaneous finishes matches a playing row; the other reads the winner's result.
     const [passed] = await db.dayAttempt.updateManyAndReturn({
       where: { id: attempt.id, status: 'playing' },
       data: { status: 'passed', endedAt: now() },
