@@ -9,6 +9,7 @@ import { attemptOver, createAttemptGuards } from './guards.js';
 import { leaderboardFor } from './leaderboard.js';
 import { expireIfDue, SOLVED_CLOCK_BONUS_SECONDS, triggerIncident } from './incidents.js';
 import { createRansomwareRouter } from './ransomwareRoutes.js';
+import { progressFor } from './progress.js';
 import { pickScenarios, toPublicScenario } from './publicScenario.js';
 import { finishAttemptSchema, startAttemptSchema, verdictSchema } from './schemas.js';
 import { BREACH_LIMIT, judgeVerdict } from './scoring.js';
@@ -24,13 +25,7 @@ export function createGameRouter(deps: RouteDeps): Router {
   router.use(createRansomwareRouter(deps));
 
   router.get('/progress', async (req, res) => {
-    const user = authedUser(req);
-    const best = await db.dayAttempt.findFirst({
-      where: { userId: user.id, status: 'passed' },
-      orderBy: { day: 'desc' },
-      select: { day: true },
-    });
-    res.json({ unlockedDay: Math.min(5, (best?.day ?? 0) + 1) });
+    res.json(await progressFor(db, authedUser(req).id));
   });
 
   router.get('/leaderboard', async (req, res) => {
