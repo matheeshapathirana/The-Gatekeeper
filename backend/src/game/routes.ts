@@ -3,6 +3,7 @@ import type { RouteDeps } from '../app.js';
 import { authedUser, createRequireAuth } from '../auth/requireAuth.js';
 import { AppError } from '../errors.js';
 import { parseBody } from '../validate.js';
+import { achievementsFor } from './achievements.js';
 import { announceDayCompleted } from './announce.js';
 import { dayRules, type Day } from './dayRules.js';
 import { attemptOver, createAttemptGuards } from './guards.js';
@@ -31,6 +32,10 @@ export function createGameRouter(deps: RouteDeps): Router {
 
   router.get('/leaderboard', async (req, res) => {
     res.json(await leaderboardFor(db, authedUser(req).id));
+  });
+
+  router.get('/achievements', async (req, res) => {
+    res.json(await achievementsFor(db, authedUser(req)));
   });
 
   router.post('/attempts', async (req, res) => {
