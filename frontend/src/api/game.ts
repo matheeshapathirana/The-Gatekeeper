@@ -83,3 +83,33 @@ export type Leaderboard = { entries: LeaderboardEntry[]; you: LeaderboardEntry |
 export function fetchLeaderboard(): Promise<Leaderboard> {
   return request<Leaderboard>('GET', '/api/game/leaderboard');
 }
+
+export type AchievementId =
+  | 'first_shift'
+  | 'zero_breach'
+  | 'perfect_shift'
+  | 'ransomware_survivor'
+  | 'gatekeeper'
+  | 'untouchable';
+
+export type Achievement = {
+  id: AchievementId;
+  title: string;
+  description: string;
+  earned: boolean;
+  days: number[];
+  earnedAt: string | null;
+  firstAttemptId: string | null;
+};
+
+/** Achievements plus the viewer's own rank and score: everything a share card needs in one request. */
+export type AchievementsResponse = {
+  achievements: Achievement[];
+  rank: number | null;
+  leaderboardScore: number;
+  displayName: string;
+};
+
+export function fetchAchievements(): Promise<AchievementsResponse> {
+  return request<AchievementsResponse>('GET', '/api/game/achievements');
+}

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from './client';
-import { fetchLeaderboard, fetchNext, fetchProgress, finishAttempt, startAttempt } from './game';
+import { fetchAchievements, fetchLeaderboard, fetchNext, fetchProgress, finishAttempt, startAttempt } from './game';
 
 let fetchMock: ReturnType<typeof vi.fn>;
 
@@ -26,6 +26,14 @@ describe('game API', () => {
 
     await expect(startAttempt(1)).resolves.toEqual(started);
     expect(lastCall()).toEqual({ path: '/api/game/attempts', method: 'POST', body: JSON.stringify({ day: 1 }) });
+  });
+
+  it('fetchAchievements GETs /api/game/achievements', async () => {
+    const body = { achievements: [], rank: null, leaderboardScore: 0, displayName: 'Ann Lee' };
+    fetchMock.mockResolvedValue(json(body));
+
+    await expect(fetchAchievements()).resolves.toEqual(body);
+    expect(lastCall()).toMatchObject({ path: '/api/game/achievements', method: 'GET', body: undefined });
   });
 
   it('fetchNext gets the next scenario', async () => {
