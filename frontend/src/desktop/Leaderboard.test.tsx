@@ -5,9 +5,15 @@ import { gameBus } from '@/events/gameBus';
 import type { LeaderboardEntry } from '@/events/types';
 import { Leaderboard } from './Leaderboard';
 
+const share = vi.fn();
+vi.mock('@/share/useShare', () => ({
+  useShare: () => ({ share, busy: false, dialog: null }),
+}));
+
 let fetchMock: ReturnType<typeof vi.fn>;
 
 beforeEach(() => {
+  share.mockReset();
   fetchMock = vi.fn();
   vi.stubGlobal('fetch', fetchMock);
 });
@@ -130,6 +136,43 @@ describe('Leaderboard', () => {
     act(() => gameBus.emit('leaderboardUpdated', { entries: [entry(1, 'Dee', 1200), entry(2, 'Bea', 900)] }));
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('Share my rank shares your rank card', async () => {
+    fetchMock.mockResolvedValue(json(board([entry(1, 'Bea', 900), entry(2, 'Ann Lee', 400, true)])));
+    render(<Leaderboard onClose={() => {}} />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Share my rank' }));
+
+    expect(share).toHaveBeenCalledWith({ kind: 'rank', rank: 2, score: 400, displayName: 'Ann Lee' });
+  });
+
+  it('Share my rank uses your row under the table when you rank below 10', async () => {
+    fetchMock.mockResolvedValue(json(board([entry(1, 'Bea', 900)], entry(14, 'Ann Lee', 50, true))));
+    render(<Leaderboard onClose={() => {}} />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Share my rank' }));
+
+    expect(share).toHaveBeenCalledWith({ kind: 'rank', rank: 14, score: 50, displayName: 'Ann Lee' });
+  });
+
+  it('Share my rank is disabled when you have no rank', async () => {
+    fetchMock.mockResolvedValue(json(board([entry(1, 'Bea', 900)])));
+    render(<Leaderboard onClose={() => {}} />);
+    await screen.findByText('Bea');
+
+    const button = screen.getByRole('button', { name: 'Share my rank' }) as HTMLButtonElement;
+    expect(button.disabled).toBe(true);
+    fireEvent.click(button);
+    expect(share).not.toHaveBeenCalled();
+  });
+
+  it('Share my rank is shown, disabled, on an empty board', async () => {
+    fetchMock.mockResolvedValue(json(board([])));
+    render(<Leaderboard onClose={() => {}} />);
+    await screen.findByText('No one has passed a day yet.');
+
+    expect((screen.getByRole('button', { name: 'Share my rank' }) as HTMLButtonElement).disabled).toBe(true);
   });
 
   it('hides the row under the table once an update puts you in the top 10', async () => {
