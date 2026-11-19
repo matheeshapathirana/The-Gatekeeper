@@ -105,6 +105,16 @@
   }
 }
 
+/*
+ * --ui-zoom is set from the window size (see lib/uiScale.ts). `zoom` does not adjust viewport units,
+ * so --app-h is the full window height measured in zoomed pixels; use it instead of 100dvh.
+ */
+html {
+  --ui-zoom: 1;
+  --app-h: calc(100dvh / var(--ui-zoom));
+  zoom: var(--ui-zoom);
+}
+
 @layer base {
   /* The office wall: 60px stripes every 130px, as in the Final desktop frame. */
   .wall-stripes {

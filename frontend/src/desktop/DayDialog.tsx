@@ -56,7 +56,7 @@ export function DayDialog({ labelledBy, className, overlayClassName, inert, ref,
         ref={setCard}
         tabIndex={-1}
         className={cn(
-          'relative flex max-h-[calc(100dvh-2rem)] w-full flex-col gap-[22px] overflow-y-auto rounded-[24px] border-3 border-ink bg-paper px-6 py-9 shadow-[10px_10px_0_0_var(--ink)] outline-none sm:px-11 sm:py-10',
+          'relative flex max-h-[calc(var(--app-h)-2rem)] w-full flex-col gap-[22px] overflow-y-auto rounded-[24px] border-3 border-ink bg-paper px-6 py-9 shadow-[10px_10px_0_0_var(--ink)] outline-none sm:px-11 sm:py-10',
           className,
         )}
       >

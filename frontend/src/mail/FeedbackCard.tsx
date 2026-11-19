@@ -33,7 +33,7 @@ export function FeedbackCard({ verdict, result, onNext }: FeedbackCardProps) {
         aria-labelledby={headingId}
         className="fixed inset-0 z-50 flex items-center justify-center p-4"
       >
-        <div className="flex max-h-[calc(100dvh-2rem)] w-full max-w-[720px] flex-col overflow-y-auto rounded-[20px] border-4 border-ink bg-paper shadow-[10px_10px_0_0_var(--ink)]">
+        <div className="flex max-h-[calc(var(--app-h)-2rem)] w-full max-w-[720px] flex-col overflow-y-auto rounded-[20px] border-4 border-ink bg-paper shadow-[10px_10px_0_0_var(--ink)]">
           <div
             className={cn(
               'flex flex-wrap items-start justify-between gap-4 border-b-4 border-ink px-8 py-7',

@@ -29,7 +29,7 @@ export function DesktopShell({ secondsLeft, browserOpen = false, onPause, childr
   const toggle = (next: Exclude<Panel, null>) => setPanel((open) => (open === next ? null : next));
 
   return (
-    <div className="wall-stripes flex h-dvh flex-col">
+    <div className="wall-stripes flex h-(--app-h) flex-col">
       <Hud
         day={hud.day}
         topic={hud.day === null ? undefined : DAY_TOPICS[hud.day - 1]}

@@ -61,7 +61,7 @@ function PanelOverlay({ label, onClose, children }: { label: string; onClose(): 
         if (event.target === event.currentTarget) onClose();
       }}
     >
-      <div ref={panel} className="flex max-h-[calc(100dvh-2rem)] w-full max-w-[640px] flex-col">
+      <div ref={panel} className="flex max-h-[calc(var(--app-h)-2rem)] w-full max-w-[640px] flex-col">
         {children}
       </div>
     </div>

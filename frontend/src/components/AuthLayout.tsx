@@ -22,7 +22,7 @@ export function AuthLayout({
 
   return (
     <div
-      className="relative flex min-h-dvh flex-col justify-between overflow-x-hidden bg-wall"
+      className="relative flex min-h-(--app-h) flex-col justify-between overflow-x-hidden bg-wall"
       style={{
         backgroundImage:
           'repeating-linear-gradient(to right, #b3e2f5 0px, #b3e2f5 60px, transparent 60px, transparent 130px)',
