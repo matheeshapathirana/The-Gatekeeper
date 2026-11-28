@@ -1,4 +1,6 @@
+import { useState } from 'react';
 import clockIcon from '@/assets/desk/clock-icon.svg';
+import { isMuted, setMuted } from '@/audio/sfx';
 import { cn } from '@/lib/utils';
 import { formatClock } from './formatClock';
 
@@ -30,6 +32,13 @@ function breachColour(breach: number): { bar: string; text: string } {
 
 export function Hud({ day, topic, secondsLeft, score, lastDelta = 0, breach, onPause }: HudProps) {
   const colour = breachColour(breach);
+  const [muted, setMutedState] = useState(isMuted);
+
+  const toggleMute = () => {
+    const next = !muted;
+    setMuted(next);
+    setMutedState(next);
+  };
 
   return (
     <header className="relative z-50 flex min-h-[76px] flex-wrap items-center gap-x-[18px] gap-y-2 border-b-4 border-ink bg-paper px-6 py-3">
@@ -70,6 +79,43 @@ export function Hud({ day, topic, secondsLeft, score, lastDelta = 0, breach, onP
           PAUSE
         </button>
       )}
+
+      <button
+        type="button"
+        onClick={toggleMute}
+        aria-pressed={muted}
+        aria-label={muted ? 'Unmute audio' : 'Mute audio'}
+        title={muted ? 'Unmute audio' : 'Mute audio'}
+        className={cn(
+          'flex items-center gap-2 rounded-xl border-3 border-ink px-3.5 py-2.5 font-display text-[16px] leading-none shadow-mark focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink',
+          muted ? 'bg-[#eeeef4] text-muted' : 'bg-white text-ink',
+        )}
+      >
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 24 24"
+          className="size-4 shrink-0"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={2.5}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" />
+          {muted ? (
+            <>
+              <line x1="22" y1="9" x2="16" y2="15" />
+              <line x1="16" y1="9" x2="22" y2="15" />
+            </>
+          ) : (
+            <>
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+              <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+            </>
+          )}
+        </svg>
+        {muted ? 'MUTED' : 'SOUND'}
+      </button>
 
       <span className={pill}>
         <span className={label}>SCORE</span>

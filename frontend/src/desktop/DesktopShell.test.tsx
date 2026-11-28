@@ -153,6 +153,23 @@ describe('DesktopShell Achievements', () => {
     expect(screen.queryByRole('region', { name: 'Achievements' })).toBeNull();
     vi.unstubAllGlobals();
   });
+
+  it('toggles audio mute state from the HUD button and persists to localStorage', () => {
+    localStorage.clear();
+    render(<DesktopShell />);
+
+    const muteBtn = screen.getByRole('button', { name: 'Mute audio' });
+    expect(muteBtn.getAttribute('aria-pressed')).toBe('false');
+
+    fireEvent.click(muteBtn);
+    const unmuteBtn = screen.getByRole('button', { name: 'Unmute audio' });
+    expect(unmuteBtn.getAttribute('aria-pressed')).toBe('true');
+    expect(localStorage.getItem('gatekeeper.muted')).toBe('1');
+
+    fireEvent.click(unmuteBtn);
+    expect(screen.getByRole('button', { name: 'Mute audio' }).getAttribute('aria-pressed')).toBe('false');
+    expect(localStorage.getItem('gatekeeper.muted')).toBe('0');
+  });
 });
 
 describe('AppWindow', () => {

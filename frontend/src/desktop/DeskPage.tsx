@@ -3,6 +3,7 @@ import type { DaySummary } from '@/api/game';
 import { useAuth } from '@/auth/AuthContext';
 import { BrowserApp } from '@/browser/BrowserApp';
 import { useBrowser } from '@/browser/useBrowser';
+import { useSfx } from '@/audio/useSfx';
 import { useArrivals } from '@/game/useArrivals';
 import { useDayClock } from '@/game/useDayClock';
 import { useDayFlow } from '@/game/useDayFlow';
@@ -33,6 +34,7 @@ export function DeskPage() {
   const browserOpen = browser.state.status !== 'closed';
   const incidentId = useOpenIncident();
   useLeaderboardStream();
+  useSfx();
 
   // Starting a day clears the flow's day and summary. A start from the report (replay, next day) keeps
   // that report on screen until the new day begins, instead of flashing the whole office in between.
