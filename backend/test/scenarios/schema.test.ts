@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { scenarioSchema } from '../../src/scenarios/schema.js';
 
-// The worked example from docs/08 §3.
 const valid = () => ({
   id: 'd2-account-renew',
   day: 2,

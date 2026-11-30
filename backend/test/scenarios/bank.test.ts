@@ -1,13 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { loadScenarios } from '../../src/scenarios/load.js';
 
-// The checks from docs/08 §6, run over the real files in src/scenarios/.
 const scenarios = loadScenarios();
 
-// docs/08 §1: scenarios in the bank for each day.
 const bankSize: Record<number, number> = { 1: 9, 2: 11, 3: 11, 4: 13, 5: 16 };
 
-// docs/08 §2: the Rulebook. Genuine mail may only use these.
 const officialDomains = ['ravenmoor.com', 'payflow.com', 'cloudbox.com'];
 const isOfficial = (host: string) =>
   officialDomains.some((domain) => host === domain || host.endsWith(`.${domain}`));
@@ -79,7 +76,6 @@ describe('the scenario bank', () => {
     const malicious = day4.filter((s) => s.answer.maliciousAttachment);
     expect(malicious).toHaveLength(4);
     expect(phishing).toHaveLength(7);
-    // A draw of 10 from 13 keeps 5 of the 7 phishing emails, so at most 2 malicious ones are dropped.
     const phishingInDraw = Math.ceil(10 * 0.5);
     expect(malicious.length - (phishing.length - phishingInDraw)).toBeGreaterThanOrEqual(2);
   });

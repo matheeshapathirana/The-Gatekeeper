@@ -77,7 +77,6 @@ describe('DayReport', () => {
     expect(screen.getByRole('progressbar', { name: 'Pressure tactics' }).getAttribute('aria-valuenow')).toBe('100');
     expect(screen.getByRole('progressbar', { name: 'Links' }).getAttribute('aria-valuenow')).toBe('0');
     expect(screen.getAllByText('WEAKEST')).toHaveLength(1);
-    // Senders, login pages and attachments had no decisions today.
     expect(screen.getAllByText('not seen today')).toHaveLength(3);
     expect(screen.getByRole('progressbar', { name: 'Senders' }).getAttribute('aria-valuenow')).toBeNull();
   });

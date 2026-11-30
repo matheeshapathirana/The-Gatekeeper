@@ -49,12 +49,10 @@ function emit<K extends keyof GameEvents>(type: K, payload: GameEvents[K]) {
   });
 }
 
-// Lets resolved promises (and the hook's state updates) settle.
 async function flush() {
   await act(async () => {});
 }
 
-/** Renders the hook and starts day 1, so the phase is `playing`. */
 async function setupPlaying() {
   const view = renderHook(() => useDayFlow());
   await act(async () => {
@@ -63,7 +61,6 @@ async function setupPlaying() {
   return view;
 }
 
-/** Plays one decided email through the bus: given, then resolved. */
 function decide(scenarioId: string) {
   emit('verdictGiven', { scenarioId, verdict: 'safe', seconds: 3 });
   emit('verdictResolved', { scenarioId, result: makeResult() });
@@ -159,7 +156,6 @@ describe('useDayFlow', () => {
     startMock.mockReturnValueOnce(pending.promise);
     const { result } = renderHook(() => useDayFlow());
 
-    // A double click: two calls in the same tick.
     let done!: Promise<void>;
     await act(async () => {
       done = result.current.start(1);
@@ -205,7 +201,6 @@ describe('useDayFlow', () => {
     const { result } = await setupPlaying();
     const reply = deferred<DaySummary>();
     finishMock.mockReturnValueOnce(reply.promise);
-    // An open feedback card does not hold a clock end back.
     decide('s1');
 
     emit('dayEnded', { reason: 'clock' });
@@ -244,7 +239,6 @@ describe('useDayFlow', () => {
       expect(finishMock).toHaveBeenCalledExactlyOnceWith('a1', 'clock');
       expect(result.current.summary).toEqual(summary);
 
-      // A late event after the finish does not send it again.
       emit('verdictFailed', { scenarioId: 's1', message: 'late', retryable: false });
       emit('feedbackClosed', { scenarioId: 's1' });
       await flush();
@@ -298,7 +292,6 @@ describe('useDayFlow', () => {
       expect(result.current.phase).toBe('ending');
       expect(finishMock).not.toHaveBeenCalled();
 
-      // Another email's card is not the one we wait for.
       emit('feedbackClosed', { scenarioId: 's1' });
       await flush();
       expect(result.current.phase).toBe('ending');
@@ -339,7 +332,6 @@ describe('useDayFlow', () => {
     decide('s1');
 
     emit('dayEnded', { reason: 'breach' });
-    // While waiting, a clock end must not cut the wait short or change the reason.
     emit('dayEnded', { reason: 'clock' });
     await flush();
     expect(result.current.phase).toBe('ending');
@@ -508,7 +500,6 @@ describe('useDayFlow', () => {
     act(() => result.current.backToOffice());
     expect(result.current.phase).toBe('ending');
 
-    // The day still finishes for the same attempt.
     emit('verdictFailed', { scenarioId: 's1', message: 'nope', retryable: false });
     await flush();
     expect(finishMock).toHaveBeenCalledExactlyOnceWith('a1', 'all_decided');
@@ -544,7 +535,6 @@ describe('useDayFlow', () => {
     expect(result.current.rule).toEqual(first);
     expect(result.current.rule).not.toBe(first);
 
-    // One resolved verdict from the old day must not count towards the new day.
     ended.length = 0;
     decide('t1');
     expect(ended).toHaveLength(0);
@@ -621,7 +611,6 @@ describe('useDayFlow', () => {
       expect(result.current.phase).toBe('ended');
       expect(finishMock).not.toHaveBeenCalled();
 
-      // useVerdictSender emits verdictResolved before ransomwareTriggered.
       emit('verdictResolved', { scenarioId: 's1', result: makeResult({ ransomwareIncidentId: 'i1' }) });
       emit('ransomwareTriggered', { incidentId: 'i1' });
       await flush();

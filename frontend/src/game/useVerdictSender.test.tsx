@@ -144,7 +144,6 @@ describe('useVerdictSender', () => {
   });
 
   it('fails when the day has not started', async () => {
-    // A previous test's dayStarted must not leak in: this hook instance has seen none.
     renderHook(() => useVerdictSender());
     decide();
     await settled();

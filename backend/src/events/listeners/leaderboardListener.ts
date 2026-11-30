@@ -9,7 +9,6 @@ export function registerLeaderboardListener(events: DomainEventBus, db: DbClient
   events.on('day.completed', async ({ passed }) => {
     if (!passed) return;
 
-    // Get the top 10 scores from the database.
     const rows = await topTen(db);
     const key = JSON.stringify(rows);
     if (key === last) return;

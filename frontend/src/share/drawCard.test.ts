@@ -21,7 +21,6 @@ const achievementCard = (overrides: Partial<Achievement> = {}): ShareCard => ({
   displayName: 'Ann Lee',
 });
 
-// A 2D context where every drawing call is a spy, so a test can read what was drawn.
 function mockContext() {
   const ctx = {
     fillText: vi.fn(),

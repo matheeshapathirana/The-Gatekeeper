@@ -31,7 +31,6 @@ const entry = (rank: number, displayName: string, score: number, you = false): L
 });
 const board = (entries: LeaderboardEntry[], you: LeaderboardEntry | null = null): Board => ({ entries, you });
 
-// The ranked rows in the table body (not the header, not your row under the table).
 const rowNames = () =>
   [...screen.getByRole('table').querySelectorAll('tbody tr')].map((row) => row.textContent);
 

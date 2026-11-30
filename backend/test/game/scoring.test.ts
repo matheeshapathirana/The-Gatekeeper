@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { dayRules } from '../../src/game/dayRules.js';
 import { BREACH_LIMIT, judgeVerdict, speedBonus } from '../../src/game/scoring.js';
 
-// docs/02 §3 and §5.
 const phish = { isPhishing: true, breachDamage: 25 };
 const genuine = { isPhishing: false, breachDamage: 25 };
 

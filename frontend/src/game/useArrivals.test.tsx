@@ -25,7 +25,6 @@ function setup(props: Partial<Props> = {}) {
   return renderHook((p: Props) => useArrivals({ ...p, rule }), { initialProps: { ...initial, ...props } });
 }
 
-// Lets resolved promises (and the hook's state updates) settle.
 async function flush() {
   await act(async () => {});
 }

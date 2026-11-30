@@ -163,7 +163,6 @@ describe('DayEndScreen achievements', () => {
 
   let fetchMock: ReturnType<typeof vi.fn>;
 
-  // The achievements request gets `result`; the report request (DayReport) never answers.
   function stubFetch(result: () => Response | Promise<Response>) {
     fetchMock = vi.fn((url: string) => (url.includes('/achievements') ? result() : new Promise<Response>(() => {})));
     vi.stubGlobal('fetch', fetchMock);

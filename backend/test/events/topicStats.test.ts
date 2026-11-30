@@ -78,8 +78,6 @@ describe('topic stats: per-category accuracy kept by the stats listener', () => 
     expect(await stats()).toEqual([{ category: 'sender', decided: 2, correct: 2 }]);
   });
 
-  // Straight at the listener: the throwaway test database mixes up different statements sent at the same
-  // moment, so racing whole requests here would fail for reasons that have nothing to do with the counting.
   it('verdicts recorded at the same moment all count', async () => {
     const events = createDomainEvents();
     registerStatsListener(events, ctx.db);

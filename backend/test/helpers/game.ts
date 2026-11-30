@@ -7,12 +7,10 @@ const bank = loadScenarios();
 
 export const seedBank = (ctx: TestContext) => seedScenarios(ctx.db, bank);
 
-// Marks `day` as passed so the next day unlocks, without playing it through the API.
 export function passDay(ctx: TestContext, userId: number, day: number, score = 500) {
   return ctx.db.dayAttempt.create({ data: { userId, day, status: 'passed', score } });
 }
 
-// An attempt holding exactly these scenarios, already served, for tests that need a known email.
 export async function attemptWith(ctx: TestContext, userId: number, scenarioIds: string[], day = 1) {
   const attempt = await ctx.db.dayAttempt.create({ data: { userId, day } });
   await ctx.db.attemptScenario.createMany({
@@ -46,7 +44,6 @@ export function requestPuzzle(ctx: TestContext, cookie: string, incidentId: stri
   return request(ctx.app).post(`/api/game/ransomware/${incidentId}/puzzle`).set('Cookie', cookie);
 }
 
-// `answer` is unknown so tests can send values the schema must reject.
 export function answerPuzzle(ctx: TestContext, cookie: string, incidentId: string, answer: unknown) {
   return request(ctx.app).post(`/api/game/ransomware/${incidentId}/answer`).set('Cookie', cookie).send({ answer });
 }
@@ -55,7 +52,6 @@ export function finishAttempt(ctx: TestContext, cookie: string, attemptId: strin
   return request(ctx.app).post(`/api/game/attempts/${attemptId}/finish`).set('Cookie', cookie).send(body);
 }
 
-// The answer for a scenario, read from the bank the way the server would.
 export const answerOf = (scenarioId: string) => {
   const scenario = bank.find((s) => s.id === scenarioId);
   if (!scenario) throw new Error(`no scenario ${scenarioId}`);

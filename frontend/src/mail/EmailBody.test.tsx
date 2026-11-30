@@ -55,7 +55,6 @@ describe('EmailBody', () => {
     render(<EmailBody scenario={makeScenario({ body: '{{link:a}}', links: [link('a')] })} />);
     const anchor = screen.getByRole('link');
     expect(fireEvent.click(anchor)).toBe(false);
-    // A middle-click arrives as `auxclick`; Testing Library has no helper for it.
     expect(fireEvent(anchor, new MouseEvent('auxclick', { bubbles: true, cancelable: true, button: 1 }))).toBe(false);
   });
 

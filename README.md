@@ -12,10 +12,10 @@ The game is the vehicle for **CIS046-3 Software for Enterprise, Assignment 1**. 
 
 | Theme | Where it lives |
 | --- | --- |
-| Version control | Git + GitHub flow, pull requests, CI, protected `main`, tagged releases |
+| Version control | Git + GitHub flow, pull requests with automated review, CI, tagged releases |
 | Event-driven programming | Browser events, a typed game event bus, server domain events + Server-Sent Events |
-| Interoperability | Own REST API + Banana API + Have I Been Pwned + Resend |
-| Virtual identity | Breach-checked passwords, bcrypt, emailed one-time codes, JWT in an httpOnly cookie |
+| Interoperability | Own REST API + Banana API + Resend |
+| Virtual identity | bcrypt-hashed passwords, emailed one-time codes, JWT in an httpOnly cookie |
 
 ## How it plays
 
@@ -41,7 +41,7 @@ Six **achievements** (First Shift, Zero Breach, Perfect Shift, Ransomware Surviv
 | --- | --- | --- |
 | ![Sign-in screen on the staff terminal](screenshots/01-login.png) | ![Registration screen](screenshots/02-register.png) | ![Six-digit keycode screen](screenshots/03-keycode.png) |
 
-New passwords are checked against Have I Been Pwned (only the first five characters of the SHA-1 hash leave the server), and every sign-in needs a six-digit code sent by email.
+Passwords need at least 12 characters and are stored only as bcrypt hashes, and every sign-in needs a six-digit code sent by email.
 
 ### The inbox
 

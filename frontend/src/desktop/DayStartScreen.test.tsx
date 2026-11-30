@@ -38,7 +38,6 @@ const entry = (rank: number, you = false) => ({
 
 beforeEach(() => {
   localStorage.clear();
-  // The first-visit card has its own tests below; the rest of the office tests start with it seen.
   markHowToPlaySeen(7);
   progressMock.mockReset();
   progressMock.mockResolvedValue(makeProgress());
@@ -221,7 +220,6 @@ describe('DayStartScreen', () => {
     expect(coach().textContent).toContain('sharp work');
     cleanup();
 
-    // Sender is fine, but two misses on pressure are too few to judge: no praise yet.
     progressMock.mockResolvedValue(
       makeProgress({
         topics: [
@@ -326,7 +324,6 @@ describe('boardRows', () => {
 });
 
 describe('how to play', () => {
-  // makeProgress has no decided topics, so it is the "never played" player.
   beforeEach(() => localStorage.clear());
   afterEach(() => vi.restoreAllMocks());
 
@@ -339,10 +336,9 @@ describe('how to play', () => {
 
   it('opens once for a player who has never decided an email', async () => {
     start();
-    expect(card()).toBeNull(); // not before the progress reply
+    expect(card()).toBeNull();
     await flush();
     expect(card()).not.toBeNull();
-    // The office behind the card is inert.
     expect(screen.getByRole('dialog', { name: /this week/i, hidden: true }).firstElementChild?.hasAttribute('inert')).toBe(true);
     fireEvent.click(screen.getByRole('button', { name: /skip/i }));
     expect(card()).toBeNull();
@@ -350,7 +346,7 @@ describe('how to play', () => {
     cleanup();
     start();
     await flush();
-    expect(card()).toBeNull(); // seen: never again
+    expect(card()).toBeNull();
   });
 
   it('stays closed for a returning player, and when progress fails', async () => {
@@ -376,7 +372,7 @@ describe('how to play', () => {
     markHowToPlaySeen(7);
     render(<DayStartScreen playerId={7} starting error={null} onStart={vi.fn()} />);
     await flush();
-    fireEvent.keyDown(window, { key: 'Escape' }); // closed: nothing happens
+    fireEvent.keyDown(window, { key: 'Escape' });
     expect(card()).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /how to play/i }));
     expect(card()).not.toBeNull();

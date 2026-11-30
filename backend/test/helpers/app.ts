@@ -21,7 +21,6 @@ export interface TestContext {
   close(): Promise<void>;
 }
 
-// One database connection per test file; the file itself is built by test/globalSetup.ts.
 let sharedDb: DbClient | undefined;
 
 function getDb(): DbClient {
@@ -32,7 +31,6 @@ function getDb(): DbClient {
   return sharedDb;
 }
 
-// Children before parents, so foreign keys never block a delete.
 async function emptyAllTables(db: DbClient) {
   await db.$transaction([
     db.verdict.deleteMany(),

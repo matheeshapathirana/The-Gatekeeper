@@ -20,7 +20,6 @@ describe('ransomware puzzle and answer', () => {
     await ctx.close();
   });
 
-  // An open incident, created the way a player creates one: by opening the malicious file.
   async function openIncident() {
     const attempt = await attemptWith(ctx, userId, [malicious.id], 4);
     const opened = await openAttachment(ctx, cookie, attempt.id, malicious.id);
@@ -59,8 +58,6 @@ describe('ransomware puzzle and answer', () => {
 
   it('two concurrent puzzle calls store one puzzle', async () => {
     const { incidentId } = await openIncident();
-    // Each call gets a different puzzle. The first waits until the second has reached Banana too, and the
-    // second answers later still, so it tries to store its puzzle after the first one is already stored.
     let release!: () => void;
     const bothAsked = new Promise<void>((resolve) => (release = resolve));
     const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -103,7 +100,6 @@ describe('ransomware puzzle and answer', () => {
     const puzzle = await requestPuzzle(ctx, cookie, incidentId);
     expect(puzzle.body.status).toBe('open');
     expect((await incidentRow(incidentId)).solution).toBe(0);
-    // A second puzzle call must see the stored 0 as a puzzle, not fetch a new one.
     await requestPuzzle(ctx, cookie, incidentId);
     expect(ctx.puzzles.calls).toBe(1);
 
@@ -323,7 +319,6 @@ describe('ransomware puzzle and answer', () => {
       data: { attemptId: attempt.id, scenarioId: malicious.id, solution: 7, deadlineAt: new Date(ctx.clock.current.getTime() + 60_000) },
     });
     ctx.puzzles.next = { imageBase64: 'QUFBQQ==', solution: 3 };
-    // A /puzzle that never stores what Banana returns would ask forever; stop it after a few calls.
     const getPuzzle = ctx.puzzles.getPuzzle.bind(ctx.puzzles);
     ctx.puzzles.getPuzzle = async () => {
       if (ctx.puzzles.calls >= 3) throw new Error('asked Banana too often');

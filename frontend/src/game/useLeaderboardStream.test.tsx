@@ -77,7 +77,6 @@ describe('useLeaderboardStream', () => {
 
     it('never waits more than 60 s between tries', () => {
       renderHook(() => useLeaderboardStream());
-      // 5, 10, 20, 40, then capped at 60.
       for (const wait of [5_000, 10_000, 20_000, 40_000]) {
         FakeEventSource.instances.at(-1)!.fail(true);
         vi.advanceTimersByTime(wait);

@@ -24,14 +24,12 @@ describe('POST /api/game/attempts/:id/finish', () => {
     ctx.clock.current = new Date(ctx.clock.current.getTime() + ms);
   };
 
-  // Starts day 1 through the API and returns its attempt id.
   async function startedDay() {
     const res = await startDay(ctx, cookie, 1);
     expect(res.status).toBe(201);
     return res.body.attemptId as string;
   }
 
-  // Adds a verdict row for the first `count` emails of the attempt; `correctCount` of them are correct.
   async function decide(attemptId: string, count: number, correctCount = count) {
     const slots = await ctx.db.attemptScenario.findMany({ where: { attemptId }, orderBy: { position: 'asc' } });
     await ctx.db.verdict.createMany({
@@ -228,7 +226,6 @@ describe('POST /api/game/attempts/:id/finish', () => {
   describe('ransomware incidents', () => {
     const malicious = answerOf('d4-vc-invoice');
 
-    // A day 4 attempt serving ten emails, the malicious one among them, started at the current fake time.
     async function day4Attempt() {
       const others = await ctx.db.scenario.findMany({ where: { day: 4, id: { not: malicious.id } }, take: 9, orderBy: { id: 'asc' } });
       const attempt = await attemptWith(ctx, userId, [malicious.id, ...others.map((s) => s.id)], 4);
@@ -297,7 +294,6 @@ describe('POST /api/game/attempts/:id/finish', () => {
       const other = await ctx.db.attemptScenario.findFirstOrThrow({
         where: { attemptId: attempt.id, scenarioId: { not: malicious.id } },
       });
-      // The live one first, so a lookup that reads only one incident finds it.
       await ctx.db.ransomwareIncident.create({
         data: { attemptId: attempt.id, scenarioId: other.scenarioId, deadlineAt: new Date(ctx.clock.current.getTime() + 60_000) },
       });
@@ -316,8 +312,6 @@ describe('POST /api/game/attempts/:id/finish', () => {
       expect((await finishAttempt(ctx, cookie, attempt.id, { reason: 'all_decided' })).body).toEqual(res.body);
     });
 
-    // A correct answer wins the race against the expiry: finish reads the incident as open and past its
-    // deadline, but by the time it would fail it the incident is solved and the day is still being played.
     async function solvedDuringFinish(attemptId: string) {
       const incident = await ctx.db.ransomwareIncident.create({
         data: { attemptId, scenarioId: malicious.id, deadlineAt: new Date(ctx.clock.current.getTime() - 1000) },

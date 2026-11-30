@@ -128,7 +128,6 @@ describe('BrowserApp', () => {
     const opener = document.createElement('button');
     document.body.appendChild(opener);
     opener.focus();
-    // In a real browser, hiding the Inbox in the same commit drops focus from the link before effects run.
     function BlurFirst() {
       useLayoutEffect(() => opener.blur(), []);
       return null;

@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createSseHub, PING_INTERVAL_MS, type SseRequest, type SseResponse } from '../../src/sse/sseHub.js';
 
-// A request whose 'close' listener the test can fire, like a browser tab closing.
 function fakeReq() {
   let onClose: (() => void) | undefined;
   const req: SseRequest & { close(): void } = {
@@ -16,7 +15,6 @@ function fakeReq() {
   return req;
 }
 
-// A response that records what the hub writes; `failWrites` makes it act like a dead socket.
 function fakeRes() {
   const res = {
     headers: {} as Record<string, string>,

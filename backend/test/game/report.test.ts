@@ -11,7 +11,6 @@ describe('GET /api/game/attempts/:id/report', () => {
 
   const report = (id: string, c = cookie) => request(ctx.app).get(`/api/game/attempts/${id}/report`).set('Cookie', c);
 
-  // One phishing and one safe email from the day 1 bank.
   async function pickScenarios() {
     const phish = await ctx.db.scenario.findFirstOrThrow({ where: { day: 1, isPhishing: true } });
     const safe = await ctx.db.scenario.findFirstOrThrow({ where: { day: 1, isPhishing: false } });

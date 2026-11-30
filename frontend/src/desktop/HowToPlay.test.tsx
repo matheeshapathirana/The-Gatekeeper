@@ -25,7 +25,7 @@ it('steps forward to Got it and back again', () => {
   expect(screen.queryByRole('button', { name: /next/i })).toBeNull();
   fireEvent.click(btn(/back/i));
   expect(screen.getByText('Step 4 of 5')).toBeTruthy();
-  for (let i = 0; i < 10; i++) fireEvent.click(btn(/back/i)); // disabled at step 1: stays put
+  for (let i = 0; i < 10; i++) fireEvent.click(btn(/back/i));
   expect(screen.getByText('Step 1 of 5')).toBeTruthy();
   expect(onClose).not.toHaveBeenCalled();
 });

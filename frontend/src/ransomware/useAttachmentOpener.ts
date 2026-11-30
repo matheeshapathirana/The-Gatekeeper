@@ -4,10 +4,8 @@ import { openAttachment } from '@/api/ransomware';
 import { gameBus } from '@/events/gameBus';
 import { useGameEvent } from '@/events/useGameEvent';
 
-/** Turns `attachmentOpened` into the API call and announces what the file was (spec §3, "Attachment"). */
 export function useAttachmentOpener(): void {
   const attemptId = useRef<string | null>(null);
-  // Emails whose attachment is being opened; a second click must not start a second request.
   const inFlight = useRef(new Set<string>());
 
   useGameEvent('dayStarted', ({ attemptId: id }) => {
@@ -24,7 +22,6 @@ export function useAttachmentOpener(): void {
     }
     if (inFlight.current.has(scenarioId)) return;
 
-    // A reply for a day that has since been replaced must not touch the new day's inbox or lock.
     const sentFor = attemptId.current;
     const pending = inFlight.current;
     const stale = () => attemptId.current !== sentFor;
@@ -38,7 +35,6 @@ export function useAttachmentOpener(): void {
       } else if (result.incidentId !== null) {
         gameBus.emit('ransomwareTriggered', { incidentId: result.incidentId });
       } else {
-        // The incident for this file is already over, so there is no lock to show again.
         fail('That file was already dealt with.');
       }
     } catch (error) {

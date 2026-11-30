@@ -56,7 +56,6 @@ describe('MailApp', () => {
     const { rerender } = render(<MailApp schedule={schedule} />);
     startDay();
     arrive('a');
-    // One email is in; the second is due 20 s into the day, so 12 s are left.
     expect(screen.getByText('0:12')).toBeTruthy();
     expect(screen.getByRole('progressbar', { name: 'Next email' }).getAttribute('aria-valuenow')).toBe('40');
     expect(screen.getByText('0 of 2 emails decided today')).toBeTruthy();
@@ -214,8 +213,6 @@ describe('MailApp', () => {
     fireEvent.keyDown(window, { key: 's' });
     expect(fetchMock).toHaveBeenCalledOnce();
     expect(await screen.findByRole('dialog')).toBeTruthy();
-    // The key listener is re-attached in an effect once the card is open. Flush it first, or on a slow
-    // run Esc reaches the old listener (card closed) and is ignored.
     await act(async () => {});
 
     fireEvent.keyDown(window, { key: 'Escape' });

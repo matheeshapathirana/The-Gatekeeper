@@ -51,7 +51,6 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-/** The intervals started since the test began, and those of them never cleared. */
 let intervals: () => { started: number; running: unknown[] };
 beforeEach(() => {
   const started = vi.spyOn(globalThis, 'setInterval');

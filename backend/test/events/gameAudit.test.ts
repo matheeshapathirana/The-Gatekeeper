@@ -33,7 +33,6 @@ describe('audit log: game events', () => {
 
   const audit = (event: string) => ctx.db.auditLog.findMany({ where: { event }, orderBy: { id: 'asc' } });
 
-  // An open incident, created the way a player creates one: by opening the malicious file.
   async function openIncident() {
     const attempt = await attemptWith(ctx, userId, [malicious.id], 4);
     const opened = await openAttachment(ctx, cookie, attempt.id, malicious.id);

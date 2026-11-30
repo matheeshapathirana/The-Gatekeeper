@@ -34,17 +34,13 @@ type Call = { method: string; path: string; body: unknown };
 let calls: Call[];
 let emails: Record<string, PublicScenario[]>;
 let attemptCount: number;
-// When set, POST /attempts waits for it, so a test can look at the screen while a day is starting.
 let startGate: Promise<void> | null;
-// The email each new attempt serves; the browser tests swap in one with a login page.
 let scenarioFor: (attemptId: string) => PublicScenario;
-// What the ransomware routes answer; the lock screen tests swap these.
 let openReply: unknown;
 let answerReply: unknown;
 
 const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200 });
 
-/** A small fake of the game API: each start makes a new attempt with its own queue of emails. */
 function fakeServer(input: RequestInfo | URL, init: RequestInit = {}): Promise<Response> {
   const path = String(input);
   const method = init.method ?? 'GET';
@@ -98,7 +94,6 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-// Lets the fake server's replies, and the state updates they cause, settle.
 async function settle() {
   for (let i = 0; i < 5; i += 1) await act(async () => {});
 }
@@ -140,7 +135,6 @@ describe('DeskPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'SAFE' }));
     await settle();
 
-    // The last verdict ended the day, but the end screen waits for the feedback card.
     expect(finishCalls()).toEqual([]);
     fireEvent.click(screen.getByRole('button', { name: 'NEXT EMAIL' }));
     await settle();
@@ -158,7 +152,6 @@ describe('DeskPage', () => {
     await settle();
     expect(screen.getByRole('button', { name: 'NEXT EMAIL' })).toBeTruthy();
 
-    // The day is ending now; Esc must still close the last card so the end screen can follow.
     fireEvent.keyDown(window, { key: 'Escape' });
     await settle();
 
@@ -190,7 +183,6 @@ describe('DeskPage', () => {
     expect(emailRow('a1')).toBeNull();
     expect(emailRow('a2')).not.toBeNull();
     expect(screen.queryByRole('dialog')).toBeNull();
-    // Same element: the inbox was not remounted between days.
     expect(screen.getByRole('complementary', { name: 'Inbox' })).toBe(inbox);
   });
 
@@ -429,7 +421,6 @@ describe('DeskPage', () => {
       expect(deskWrapper()?.hasAttribute('inert')).toBe(false);
       expect(calls.find((call) => call.path === '/api/game/ransomware/i1/answer')?.body).toEqual({ answer: 7 });
 
-      // The clock runs again: the rest of the day still ends it with `clock`.
       await advance(rule.clockSeconds * 1000);
       expect(finishCalls().map((call) => call.body)).toEqual([{ reason: 'clock' }]);
     });

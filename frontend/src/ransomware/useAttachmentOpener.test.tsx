@@ -90,7 +90,6 @@ describe('useAttachmentOpener', () => {
   });
 
   it('any other error gets a generic message', async () => {
-    // A failed fetch becomes an ApiError in `request`; a body that cannot be read is not one.
     fetchMock.mockResolvedValue({ status: 200, text: () => Promise.reject(new Error('boom')) });
     renderHook(() => useAttachmentOpener());
     startDay();
@@ -103,7 +102,6 @@ describe('useAttachmentOpener', () => {
   });
 
   it('fails when the day has not started', async () => {
-    // A previous test's dayStarted must not leak in: this hook instance has seen none.
     renderHook(() => useAttachmentOpener());
     open();
     await settled();

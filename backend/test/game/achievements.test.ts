@@ -8,7 +8,6 @@ import { createUser, loginAs } from '../helpers/users.js';
 let seq = 0;
 const T0 = Date.UTC(2026, 10, 16, 9, 0, 0);
 
-// A passed attempt with sensible defaults; each call ends one minute after the previous one.
 function passed(day: keyof typeof dayRules, overrides: Partial<PassedAttempt> = {}): PassedAttempt {
   seq += 1;
   return {

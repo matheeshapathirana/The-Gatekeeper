@@ -7,7 +7,6 @@ const config = loadConfig({ DATABASE_URL: 'postgres://localhost:5432/x', JWT_SEC
 const now = new Date('2026-10-19T12:00:00.000Z');
 const seconds = Math.floor(now.getTime() / 1000);
 
-// A token with explicit times, so these tests do not depend on the real clock.
 function sign(overrides: Record<string, unknown> = {}, secret = config.JWT_SECRET, algorithm: 'HS256' | 'HS384' = 'HS256') {
   return jwt.sign({ sub: '42', ver: 0, iat: seconds, exp: seconds + 7200, ...overrides }, secret, { algorithm });
 }

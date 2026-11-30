@@ -47,7 +47,6 @@ describe('leaderboard listener', () => {
 
     it('does not publish when the top 10 has not changed', async () => {
       await passedDay(450);
-      // A lower score on the same day does not move the best score, so the list is the same.
       await passedDay(100);
 
       expect(publish).toHaveBeenCalledTimes(1);

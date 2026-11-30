@@ -3,12 +3,10 @@ import type { TestContext } from './app.js';
 
 export interface TestStream {
   status: number;
-  // The next full `event:` message; `: ping` comments are skipped.
   next(): Promise<{ event: string; data: unknown }>;
   close(): void;
 }
 
-// Opens GET /api/events on a real server (supertest cannot read a stream that never ends).
 export async function openStream(ctx: TestContext, cookie?: string): Promise<TestStream> {
   const server = ctx.app.listen(0);
   await new Promise<void>((resolve) => server.once('listening', resolve));

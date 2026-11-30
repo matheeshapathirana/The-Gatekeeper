@@ -33,7 +33,6 @@ const reply = (change: Partial<AnswerResult> = {}): AnswerResult => ({
 });
 const networkError = () => new ApiError(0, 'NETWORK', "We can't reach the server. Check your connection and try again.");
 
-/** A promise the test settles by hand, to hold a reply in flight. */
 function deferred<T>() {
   let resolve!: (value: T) => void;
   let reject!: (error: unknown) => void;
@@ -62,7 +61,6 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-/** The intervals started since the test began, and those of them never cleared. */
 let intervals: () => { started: number; running: unknown[] };
 beforeEach(() => {
   const started = vi.spyOn(globalThis, 'setInterval');
@@ -329,7 +327,6 @@ describe('useLockScreen', () => {
     await advance(1000);
     answer.resolve(reply({ correct: true, status: 'solved', triesLeft: 3, breach: 30 }));
     await flush();
-    // Whatever the timer does next, the incident is over.
     await advance(5000);
 
     expect(log.filter(([type]) => type === 'ransomwareResolved')).toHaveLength(1);
