@@ -1,3 +1,4 @@
+// AI-assisted: this test file was generated with Claude (Anthropic) and reviewed by the author.
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { createTestContext, type TestContext } from '../helpers/app.js';

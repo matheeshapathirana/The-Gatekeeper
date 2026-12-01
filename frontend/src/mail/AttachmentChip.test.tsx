@@ -1,3 +1,4 @@
+// AI-assisted: this test file was generated with Claude (Anthropic) and reviewed by the author.
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { gameBus } from '@/events/gameBus';

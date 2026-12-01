@@ -1,3 +1,4 @@
+// AI-assisted: this test file was generated with Claude (Anthropic) and reviewed by the author.
 import request from 'supertest';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { ACHIEVEMENT_IDS, evaluateAchievements, type PassedAttempt } from '../../src/game/achievements.js';

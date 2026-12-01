@@ -1,3 +1,4 @@
+// AI-assisted: this test file was generated with Claude (Anthropic) and reviewed by the author.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { loadScenarios } from '../../src/scenarios/load.js';
 import { seedScenarios } from '../../src/scenarios/seed.js';

@@ -1,3 +1,4 @@
+// AI-assisted: this test file was generated with Claude (Anthropic) and reviewed by the author.
 import { describe, expect, it } from 'vitest';
 import { initialInboxState, inboxReducer, unreadCount, type InboxAction, type InboxState } from './inboxState';
 import { makeResult, makeScenario } from './testFixtures';

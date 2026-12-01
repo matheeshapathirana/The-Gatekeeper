@@ -1,3 +1,4 @@
+// Based on Neobrutalism Components (MIT License, https://www.neobrutalism.dev), restyled for this project.
 import { Button as ButtonPrimitive } from '@base-ui/react/button';
 import { cva, type VariantProps } from 'class-variance-authority';
 import type { ComponentProps } from 'react';

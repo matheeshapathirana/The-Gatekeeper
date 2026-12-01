@@ -1,3 +1,4 @@
+// Based on Neobrutalism Components (MIT License, https://www.neobrutalism.dev), restyled for this project.
 import { OTPInput, OTPInputContext } from 'input-otp';
 import { useContext, type ComponentProps } from 'react';
 import { cn } from '@/lib/utils';

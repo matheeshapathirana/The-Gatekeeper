@@ -12,7 +12,7 @@ The game is the vehicle for **CIS046-3 Software for Enterprise, Assignment 1**. 
 
 | Theme | Where it lives |
 | --- | --- |
-| Version control | Git + GitHub flow, pull requests with automated review, CI, tagged releases |
+| Version control | Git + GitHub flow, pull requests, CI, tagged releases |
 | Event-driven programming | Browser events, a typed game event bus, server domain events + Server-Sent Events |
 | Interoperability | Own REST API + Banana API + Resend |
 | Virtual identity | bcrypt-hashed passwords, emailed one-time codes, JWT in an httpOnly cookie |

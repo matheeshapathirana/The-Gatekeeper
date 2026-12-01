@@ -1,3 +1,4 @@
+// AI-assisted: this test file was generated with Claude (Anthropic) and reviewed by the author.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from './client';
 import { fetchAchievements, fetchLeaderboard, fetchNext, fetchProgress, finishAttempt, startAttempt } from './game';

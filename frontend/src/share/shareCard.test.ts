@@ -1,3 +1,4 @@
+// AI-assisted: this test file was generated with Claude (Anthropic) and reviewed by the author.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Achievement } from '@/api/game';
 import { GAME_URL, type ShareCard } from './drawCard';

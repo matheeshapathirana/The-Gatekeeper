@@ -1,3 +1,4 @@
+// AI-assisted: this test file was generated with Claude (Anthropic) and reviewed by the author.
 import { describe, expect, it } from 'vitest';
 import { dayRules } from '../../src/game/dayRules.js';
 import { BREACH_LIMIT, judgeVerdict, speedBonus } from '../../src/game/scoring.js';

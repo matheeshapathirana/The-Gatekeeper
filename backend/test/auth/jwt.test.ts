@@ -1,3 +1,4 @@
+// AI-assisted: this test file was generated with Claude (Anthropic) and reviewed by the author.
 import jwt from 'jsonwebtoken';
 import { describe, expect, it } from 'vitest';
 import { SESSION_COOKIE, sessionCookieOptions, signSession, verifySession } from '../../src/auth/jwt.js';

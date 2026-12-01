@@ -1,3 +1,4 @@
+// AI-assisted: this test file was generated with Claude (Anthropic) and reviewed by the author.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createSseHub, PING_INTERVAL_MS, type SseRequest, type SseResponse } from '../../src/sse/sseHub.js';
 

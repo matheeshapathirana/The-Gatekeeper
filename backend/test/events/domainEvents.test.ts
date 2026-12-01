@@ -1,3 +1,4 @@
+// AI-assisted: this test file was generated with Claude (Anthropic) and reviewed by the author.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createDomainEvents } from '../../src/events/domainEvents.js';
 

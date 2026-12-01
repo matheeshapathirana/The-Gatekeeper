@@ -1,3 +1,4 @@
+// AI-assisted: this test file was generated with Claude (Anthropic) and reviewed by the author.
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { BREACH_LIMIT } from '../../src/game/scoring.js';
 import { createTestContext, type TestContext } from '../helpers/app.js';
