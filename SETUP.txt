@@ -1,0 +1,28 @@
+THE GATEKEEPER - Setup guide
+
+Play the game: https://gatekeeper.matheeshapathirana.dev
+
+You need: Node.js 24 or later, Git, and a PostgreSQL database.
+
+1. Download the code and install
+   git clone https://github.com/matheeshapathirana/The-Gatekeeper.git
+   cd The-Gatekeeper
+   npm install
+
+2. Create the file backend/.env with these lines
+   DATABASE_URL=postgresql://postgres:postgres@localhost:5432/gatekeeper
+   JWT_SECRET=replace-with-your-own-random-text-of-32-or-more-characters
+   EMAIL_TRANSPORT=console
+
+   Change DATABASE_URL to match your database.
+
+3. Prepare the database
+   npm run db:deploy -w backend
+   npm run db:seed -w backend
+
+4. Start the game
+   npm run dev
+
+5. Open http://localhost:5173 and register
+   (password: 12 characters or more).
+   The sign-in code appears in the terminal.
