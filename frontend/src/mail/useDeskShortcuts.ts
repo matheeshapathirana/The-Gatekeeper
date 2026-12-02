@@ -19,10 +19,6 @@ function isTyping(target: EventTarget | null): boolean {
   return target.closest('[contenteditable]:not([contenteditable="false"])') !== null;
 }
 
-/**
- * The desk's keys (docs/02 §10): J / K move through the inbox, S / R decide the open email,
- * Esc closes the feedback card. While the card is open only Esc works.
- */
 export function useDeskShortcuts(args: DeskShortcutsArgs): void {
   // One listener for the life of the desk; it reads the latest rows and selection from here.
   const latest = useRef(args);

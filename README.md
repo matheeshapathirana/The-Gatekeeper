@@ -151,6 +151,8 @@ $env:API_PROXY_TARGET="http://localhost:3100"; npm run dev -w frontend -- --port
 ## Status
 
 **v1.0.0** is released: all five days are playable end to end. See the [changelog](CHANGELOG.md) for everything in it.
+**v1.0.3** is released: game play is complete
+**v1.0.4** is released: added sound effects to the game
 
 ## Credits
 
